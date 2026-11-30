@@ -16,6 +16,9 @@
     <button class:active={view === "console"} onclick={() => (view = "console")}
       >[CONSOLE]</button
     >
+    <button class:active={view === "debug"} onclick={() => (view = "debug")}
+      >[DEBUG]</button
+    >
   </nav>
 
   <div class="status-list">

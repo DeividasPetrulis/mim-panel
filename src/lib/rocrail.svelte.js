@@ -21,20 +21,6 @@ const LISTS = {
   bk: "blocks",
 };
 
-// the MQTT handler calls this for every rocrail message
-export function handleRocrailMessage(topic, xml, retained) {
-  updateOnline(topic, xml, retained);
-
-  if (topic !== TOPIC.info) return;
-
-  const el = parseXml(xml);
-  if (!el) return;
-
-  if (el.tagName in LISTS) updateItem(el);
-  else if (el.tagName === "state") updateState(el);
-  else if (el.tagName === "plan") updatePlan(el);
-}
-
 // ---- Updates ----
 
 // Check if Rocrail is running. A new (not retained) message means it's online
@@ -72,4 +58,19 @@ function updateState(el) {
   if (el.hasAttribute("power")) {
     rocrailState.power = el.getAttribute("power") === "true";
   }
+}
+
+
+/** the MQTT handler calls this for every rocrail message */
+export function handleRocrailMessage(topic, xml, retained) {
+  updateOnline(topic, xml, retained);
+
+  if (topic !== TOPIC.info) return;
+
+  const el = parseXml(xml);
+  if (!el) return;
+
+  if (el.tagName in LISTS) updateItem(el);
+  else if (el.tagName === "state") updateState(el);
+  else if (el.tagName === "plan") updatePlan(el);
 }
