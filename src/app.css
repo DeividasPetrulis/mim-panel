@@ -30,6 +30,6 @@ body::after {
 .box {
   background: var(--panel);
   border: var(--px) solid var(--fg);
-  padding: 8px
-  /*box-shadow: var(--px) var(--px) 0 var(--dim);*/
+  padding: 8px;
+  box-shadow: var(--px) var(--px) 0 var(--dim);
 }

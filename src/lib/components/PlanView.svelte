@@ -1,7 +1,13 @@
 <script>
   import { publish, mqttState } from "../mqtt.svelte.js";
   import { rocrailState } from "../rocrail.svelte.js";
-  import { CELL } from "../geometry.js";
+  import {
+    CELL,
+    trackSides,
+    switchLines,
+    blockSize,
+    rail,
+  } from "../geometry.js";
   import { requestPlan } from "../rocrail.js";
 
   let area = $derived.by(() => {
@@ -29,7 +35,7 @@
     };
   });
 
-  //publish("rocrail/service/client", requestPlan());
+  publish("rocrail/service/client", requestPlan());
 </script>
 
 <main class="box plan">
@@ -37,45 +43,44 @@
     <p>Rocrail is offline</p>
   {:else}
     <svg viewBox="{area.x} {area.y} {area.w} {area.h}">
-      <!-- plain track -->
+      <!-- plain tracks -->
       {#each Object.values(rocrailState.tracks) as tk (tk.id)}
-        <circle
-          class="track"
-          cx={Number(tk.x) * CELL + CELL / 2}
-          cy={Number(tk.y) * CELL + CELL / 2}
-          r="3"
-        />
+        <path class="rail" d={rail(tk, ...trackSides(tk))} />
       {/each}
 
       <!-- switches -->
       {#each Object.values(rocrailState.switches) as sw (sw.id)}
-        <circle
-          class="switch"
-          cx={Number(sw.x) * CELL + CELL / 2}
-          cy={Number(sw.y) * CELL + CELL / 2}
-          r="3.1"
-        />
+        {#each switchLines(sw).sort((a, b) => a.active - b.active) as line}
+          <path
+            class="rail"
+            class:inactive={!line.active}
+            d={rail(sw, ...line.sides)}
+          />
+        {/each}
       {/each}
 
       <!-- sensors -->
       {#each Object.values(rocrailState.sensors) as fb (fb.id)}
-        <circle
-          class="sensor"
-          cx={Number(fb.x) * CELL + CELL / 2}
-          cy={Number(fb.y) * CELL + CELL / 2}
-          r="4"
-        />
+        <g>
+          <path class="rail" d={rail(fb, ...trackSides(fb))} />
+          <rect
+            class="sensor"
+            class:on={fb.state === "true"}
+            x={Number(fb.x) * CELL + CELL / 2 - 4}
+            y={Number(fb.y) * CELL + CELL / 2 - 4}
+            width="8"
+            height="8"
+          />
+        </g>
       {/each}
 
       <!-- blocks -->
       {#each Object.values(rocrailState.blocks) as bk (bk.id)}
-        <rect
-          class="block"
-          x={Number(bk.x) * CELL + CELL / 2 - 4}
-          y={Number(bk.y) * CELL + CELL / 2 - 4}
-          width="8"
-          height="8"
-        />
+        {@const s = blockSize(bk)}
+        <g>
+          <rect class="block" x={s.x} y={s.y} width={s.w} height={s.h} />
+          <text x={s.tx} y={s.ty}> {bk.locid || bk.id}</text>
+        </g>
       {/each}
     </svg>
   {/if}
@@ -88,18 +93,33 @@
     max-height: 85vh;
     overflow: auto;
   }
-
-  .track {
-    fill: var(--dim);
+  text {
+    fill: var(--fg);
+    font-family: inherit;
+    font-size: 16px;
+    text-anchor: middle;
   }
 
-  .switch {
-    fill: var(--fg);
+  .rail {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 4;
+  }
+  .rail.inactive {
+    stroke: var(--dim);
   }
   .sensor {
+    fill: var(--bg);
+    stroke: var(--fg);
+    stroke-width: 2;
+  }
+  .sensor.on {
     fill: var(--accent);
+    stroke: var(--accent);
   }
   .block {
-    fill: orange;
+    fill: var(--panel);
+    stroke: var(--fg);
+    stroke-width: 2;
   }
 </style>
