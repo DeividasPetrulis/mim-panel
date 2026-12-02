@@ -56,25 +56,25 @@ export function switchLines(sw) {
   return [{ sides: rotate(["W", "E"], sw.ori), active: true }];
 }
 
-/** Returns the size of blocks in pixels, as well as (temporarily) text position relative to it */
+/** Returns the size of blocks in pixels, as well as the text position relative to it */
 export function blockSize(bk) {
   const isVertical = bk.ori === "north" || bk.ori === "south";
   const len = bk.smallsymbol === "true" ? 2 : 4;
-  return isVertical
-    ? {
-        x: Number(bk.x) * CELL + 5,
-        y: Number(bk.y) * CELL + 11,
-        w: 1 * CELL - 10,
-        h: len * CELL - 12,
-        tx: Number(bk.x) * CELL + 19,
-        ty: Number(bk.y) * CELL + 45,
-      }
-    : {
-        x: Number(bk.x) * CELL + 1,
-        y: Number(bk.y) * CELL + 6,
-        w: len * CELL - 2,
-        h: 1 * CELL - 12,
-        tx: Number(bk.x) * CELL + 20,
-        ty: Number(bk.y) * CELL + 23,
-      };
+  const left = Number(bk.x) * CELL;
+  const top = Number(bk.y) * CELL;
+
+  const x = left + (isVertical ? 6 : 1);
+  const y = top + (isVertical ? 1 : 6);
+  const w = isVertical ? CELL - 12 : len * CELL - 2;
+  const h = isVertical ? len * CELL - 2 : CELL - 12;
+
+  return {
+    x,
+    y,
+    w,
+    h,
+    tx: x + w / 2,
+    ty: y + h / 2,
+    isVertical,
+  };
 }

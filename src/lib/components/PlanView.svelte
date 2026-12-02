@@ -8,7 +8,7 @@
     blockSize,
     rail,
   } from "../geometry.js";
-  import { requestPlan } from "../rocrail.js";
+  import { requestPlan, blockStatus } from "../rocrail.js";
 
   let area = $derived.by(() => {
     const pieces = [
@@ -26,7 +26,7 @@
     const minY = Math.min(...ys),
       maxY = Math.max(...ys) + 1;
 
-    const m = CELL / 2; // margin of half a cell
+    const m = CELL / 2;
     return {
       x: minX * CELL - m,
       y: minY * CELL - m,
@@ -77,9 +77,16 @@
       <!-- blocks -->
       {#each Object.values(rocrailState.blocks) as bk (bk.id)}
         {@const s = blockSize(bk)}
-        <g>
-          <rect class="block" x={s.x} y={s.y} width={s.w} height={s.h} />
-          <text x={s.tx} y={s.ty}> {bk.locid || bk.id}</text>
+        <g class="block {blockStatus(bk)}">
+          <rect x={s.x} y={s.y} width={s.w} height={s.h} />
+          <text
+            x={s.tx}
+            y={s.ty}
+            dominant-baseline="middle"
+            transform={s.isVertical ? `rotate(-90 ${s.tx} ${s.ty})` : undefined}
+          >
+            {bk.locid || bk.id}
+          </text>
         </g>
       {/each}
     </svg>
@@ -96,7 +103,7 @@
   text {
     fill: var(--fg);
     font-family: inherit;
-    font-size: 16px;
+    font-size: 18px;
     text-anchor: middle;
   }
 
@@ -117,9 +124,33 @@
     fill: var(--accent);
     stroke: var(--accent);
   }
-  .block {
+
+  .block rect {
     fill: var(--panel);
     stroke: var(--fg);
     stroke-width: 2;
+  }
+  .block.reserved rect {
+    stroke: var(--accent);
+  }
+  .block.entering rect {
+    fill: var(--accent);
+    stroke: var(--accent);
+  }
+  .block.occupied rect {
+    fill: var(--red);
+    stroke: var(--red);
+  }
+  .block.closed rect {
+    stroke: var(--dim);
+    stroke-dasharray: 4 3;
+  }
+
+  .block.entering text,
+  .block.occupied text {
+    fill: var(--bg);
+  }
+  .block.closed text {
+    fill: var(--dim);
   }
 </style>

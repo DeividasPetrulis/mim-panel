@@ -2,12 +2,17 @@
   const SCENARIOS = [1, 2, 3, 4, 5];
 
   let selected = $state(null);
+
+  function select(n) {
+    if (selected === n) selected = null
+    else selected = n
+  }
 </script>
 
 <aside class="box scenarios">
   <h2>SCENARIOS</h2>
   {#each SCENARIOS as n}
-    <button class:active={selected === n} onclick={() => (selected = n)}
+    <button class:active={selected === n} onclick={() => select(n)}
       >[SCENARIO {n}]</button
     >
   {/each}
@@ -45,7 +50,7 @@
   }
 
   .start {
-    margin-top: auto; /* pushes the button to the bottom of the box */
+    margin-top: auto;
     text-align: center;
     color: var(--accent);
     border-color: var(--accent);
