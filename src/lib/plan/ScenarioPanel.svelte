@@ -30,11 +30,6 @@
     flex-direction: column;
     gap: 8px;
   }
-  h2 {
-    margin: 0;
-    font-size: inherit;
-    color: var(--accent);
-  }
   button {
     font: inherit;
     color: var(--fg);

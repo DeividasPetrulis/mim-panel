@@ -3,22 +3,27 @@
   import { rocrailState } from "../rocrail.svelte.js";
 
   // Comes from App.svelte
-  let { view = $bindable() } = $props();
+  let { view = $bindable(), devMode = false } = $props();
 </script>
 
 <header class="box">
   <span class="title">TRAIN CONTROL PANEL<span class="cursor">_</span></span>
 
   <nav>
-    <button class:active={view === "plan"} onclick={() => (view = "plan")}
-      >[PLAN]</button
-    >
-    <button class:active={view === "console"} onclick={() => (view = "console")}
-      >[CONSOLE]</button
-    >
-    <button class:active={view === "debug"} onclick={() => (view = "debug")}
-      >[DEBUG]</button
-    >
+    <button class:active={view === "plan"} onclick={() => (view = "plan")}>
+      [PLAN]
+    </button>
+    {#if devMode}
+      <button
+        class:active={view === "console"}
+        onclick={() => (view = "console")}
+      >
+        [CONSOLE]
+      </button>
+      <button class:active={view === "system"} onclick={() => (view = "system")}>
+        [SYSTEM]
+      </button>
+    {/if}
   </nav>
 
   <div class="status-list">

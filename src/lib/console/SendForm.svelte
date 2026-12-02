@@ -1,7 +1,8 @@
 <script>
   import { publish } from "../mqtt.svelte.js";
+  import { TOPIC } from "../messages.js";
 
-  let topic = $state("rocrail/service/client");
+  let topic = $state(TOPIC.client);
   let text = $state("");
 
   function send(event) {

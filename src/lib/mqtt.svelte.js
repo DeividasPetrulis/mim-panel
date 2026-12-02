@@ -1,6 +1,7 @@
 // MQTT communication handler
 import mqtt from 'mqtt'
 import { handleRocrailMessage } from './rocrail.svelte.js'
+import { TOPIC } from './messages.js'
 
 export const mqttState = $state({
     connected: false,
@@ -11,7 +12,8 @@ const client = mqtt.connect('ws://localhost:9001')
 
 client.on('connect', () => {
     mqttState.connected = true
-    client.subscribe('rocrail/#')
+    client.subscribe(TOPIC.rocrailAll)
+    client.subscribe(TOPIC.eitAll)
 })
 
 client.on('close', () => {

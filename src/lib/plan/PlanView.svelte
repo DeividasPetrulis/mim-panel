@@ -8,7 +8,8 @@
     blockSize,
     rail,
   } from "../geometry.js";
-  import { requestPlan, blockStatus } from "../rocrail.js";
+  import { blockStatus } from "../rocrail.js";
+  import { TOPIC, CMD } from "../messages.js";
 
   let area = $derived.by(() => {
     const pieces = [
@@ -35,12 +36,15 @@
     };
   });
 
-  publish("rocrail/service/client", requestPlan());
+  let planLoaded = $derived(Object.keys(rocrailState.tracks).length > 0);
+
+  // svelte-ignore state_referenced_locally
+  if (!planLoaded) publish(TOPIC.client, CMD.requestPlan);
 </script>
 
 <main class="box plan">
-  {#if !rocrailState.online}
-    <p>Rocrail is offline</p>
+  {#if !planLoaded}
+    <h1>[Offline]</h1>
   {:else}
     <svg viewBox="{area.x} {area.y} {area.w} {area.h}">
       <!-- plain tracks -->
@@ -94,11 +98,16 @@
 </main>
 
 <style>
+  .plan {
+    min-height: 0;
+    display: grid;
+    place-items: center;
+  }
   svg {
+    display: block;
     width: 100%;
+    height: 100%;
     background: var(--bg);
-    max-height: 85vh;
-    overflow: auto;
   }
   text {
     fill: var(--fg);

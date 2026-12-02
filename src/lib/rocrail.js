@@ -1,12 +1,5 @@
 // Rocrail helpers
 
-export const TOPIC = {
-  client: "rocrail/service/client", // we send commands to Rocrail here
-  info: "rocrail/service/info", // Rocrail reports layout changes here
-  command: "rocrail/service/command", // Rocrail's commands to the hardware
-  field: "rocrail/service/field", // hardware reports (sensors) to Rocrail
-};
-
 const parser = new DOMParser();
 
 /** Turn XML text into its top element, or null */
@@ -30,7 +23,3 @@ export function blockStatus(bk) {
   if (bk.locid) return "occupied";
   return "free";
 }
-
-// ---- Commands ----
-export const requestPlan = () => '<model cmd="plan"/>';
-// export const flipSwitch = (id) => `<sw id="${id}" cmd="flip"/>`;

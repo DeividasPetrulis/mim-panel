@@ -1,9 +1,11 @@
 // Rocrail state: what we currently know about the layout
-import { TOPIC, parseXml, attrs } from "./rocrail.js";
+import { parseXml, attrs } from "./rocrail.js";
+import { TOPIC } from "./messages.js";
 
 export const rocrailState = $state({
   online: false,
   power: null,
+  auto: null,
   title: "",
   locos: {},
   tracks: {},
@@ -61,6 +63,13 @@ function updateState(el) {
 }
 
 
+// Auto mode changed
+function updateAuto(el) {
+  const cmd = el.getAttribute("cmd");
+  if (cmd === "on") rocrailState.auto = true;
+  else if (cmd === "off") rocrailState.auto = false;
+}
+
 /** the MQTT handler calls this for every rocrail message */
 export function handleRocrailMessage(topic, xml, retained) {
   updateOnline(topic, xml, retained);
@@ -72,5 +81,6 @@ export function handleRocrailMessage(topic, xml, retained) {
 
   if (el.tagName in LISTS) updateItem(el);
   else if (el.tagName === "state") updateState(el);
+  else if (el.tagName === "auto") updateAuto(el);
   else if (el.tagName === "plan") updatePlan(el);
 }
