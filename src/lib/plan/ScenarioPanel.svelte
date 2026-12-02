@@ -1,11 +1,32 @@
 <script>
+  import { publish } from "../mqtt.svelte.js";
+  import { TOPIC, CMD } from "../messages.js";
+
   const SCENARIOS = [1, 2, 3, 4, 5];
+
+  const SCENARIO_TRAINS = {
+    1: ["Train1", "Train2", "Train3"],
+  };
 
   let selected = $state(null);
 
   function select(n) {
     if (selected === n) selected = null
     else selected = n
+  }
+
+  function start() {
+    const trains = SCENARIO_TRAINS[selected];
+    if (!trains) return;
+
+    publish(TOPIC.client, CMD.powerOn);
+    publish(TOPIC.client, CMD.autoOn);
+    for (const id of trains) {
+      publish(TOPIC.client, CMD.useSchedule(id, `RUSH-${id}`));
+      publish(TOPIC.client, CMD.go(id));
+    }
+    
+    selected = null
   }
 </script>
 
