@@ -10,8 +10,8 @@
   <span class="title">TRAIN CONTROL PANEL<span class="cursor">_</span></span>
 
   <nav>
-    <button class:active={view === "plan"} onclick={() => (view = "plan")}>
-      [PLAN]
+    <button class:active={view === "control"} onclick={() => (view = "control")}>
+      [CONTROL]
     </button>
     {#if devMode}
       <button
