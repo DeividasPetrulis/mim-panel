@@ -23,7 +23,9 @@ client.on('close', () => {
 client.on('message', (topic, payload, packet) => {
     const msg = payload.toString()
     mqttState.messages.push({ topic, text: msg, old: packet.retain })
-    handleRocrailMessage(topic, msg, packet.retain)
+    if (topic.startsWith('rocrail/')) {
+        handleRocrailMessage(topic, msg, packet.retain)
+    }
 })
 
 export function publish(topic, text) {

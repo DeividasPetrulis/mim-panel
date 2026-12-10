@@ -38,8 +38,11 @@
 
   let planLoaded = $derived(Object.keys(rocrailState.tracks).length > 0);
 
-  // svelte-ignore state_referenced_locally
-  if (!planLoaded) publish(TOPIC.client, CMD.requestPlan);
+  // Ask for the plan when the page opens, then again each time Rocrail comes online
+  $effect(() => {
+    rocrailState.online;
+    if (!planLoaded) publish(TOPIC.client, CMD.requestPlan);
+  });
 </script>
 
 <main class="box plan">
