@@ -1,5 +1,5 @@
 <script>
-  import { esp32State } from "../esp32.svelte.js";
+  import { esp32State } from "./esp32.svelte.js";
 
   // WiFi signal in dBm
   function signal(rssi) {

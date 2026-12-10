@@ -1,7 +1,7 @@
 // MQTT communication handler
 import mqtt from 'mqtt'
-import { handleRocrailMessage } from './rocrail.svelte.js'
-import { TOPIC } from './messages.js'
+import { handleRocrailMessage } from './rocrail/state.svelte.js'
+import { TOPIC } from './topics.js'
 
 export const mqttState = $state({
     connected: false,

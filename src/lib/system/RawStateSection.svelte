@@ -1,5 +1,5 @@
 <script>
-  import { rocrailState } from "../rocrail.svelte.js";
+  import { rocrailState } from "../rocrail/state.svelte.js";
 </script>
 
 <section class="box section raw">

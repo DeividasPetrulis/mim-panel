@@ -1,10 +1,10 @@
 <script>
   import MessageLog from "./lib/console/MessageLog.svelte";
   import SendForm from "./lib/console/SendForm.svelte";
-  import PlanView from "./lib/plan/PlanView.svelte";
-  import Header from "./lib/components/Header.svelte";
+  import TrackPlan from "./lib/control/plan/TrackPlan.svelte";
+  import Header from "./lib/layout/Header.svelte";
   import SystemView from "./lib/system/SystemView.svelte";
-  import ScenarioPanel from "./lib/plan/ScenarioPanel.svelte";
+  import ScenarioPanel from "./lib/control/scenarios/ScenarioPanel.svelte";
 
   let view = $state("plan"); // which tab is open
 
@@ -28,7 +28,7 @@
   <main>
     {#if view === "plan"}
       <div class="split">
-        <div class="grow"><PlanView /></div>
+        <div class="grow"><TrackPlan /></div>
         <ScenarioPanel />
       </div>
     {:else if view === "system"}

@@ -1,6 +1,6 @@
 <script>
   import { publish } from "../mqtt.svelte.js";
-  import { TOPIC } from "../messages.js";
+  import { TOPIC } from "../topics.js";
 
   let topic = $state(TOPIC.client);
   let text = $state("");

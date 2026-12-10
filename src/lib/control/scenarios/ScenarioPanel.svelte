@@ -1,6 +1,7 @@
 <script>
-  import { publish } from "../mqtt.svelte.js";
-  import { TOPIC, CMD } from "../messages.js";
+  import { publish } from "../../mqtt.svelte.js";
+  import { TOPIC } from "../../topics.js";
+  import { CMD } from "../../commands.js";
 
   const SCENARIOS = [1, 2, 3, 4, 5];
 
@@ -11,8 +12,8 @@
   let selected = $state(null);
 
   function select(n) {
-    if (selected === n) selected = null
-    else selected = n
+    if (selected === n) selected = null;
+    else selected = n;
   }
 
   function start() {
@@ -25,22 +26,22 @@
       publish(TOPIC.client, CMD.useSchedule(id, `RUSH-${id}`));
       publish(TOPIC.client, CMD.go(id));
     }
-    
-    selected = null
+
+    selected = null;
   }
 </script>
 
 <aside class="box scenarios">
   <h2>SCENARIOS</h2>
   {#each SCENARIOS as n}
-    <button class:active={selected === n} onclick={() => select(n)}
-      >[SCENARIO {n}]</button
-    >
+    <button class:active={selected === n} onclick={() => select(n)}>
+      [SCENARIO {n}]
+    </button>
   {/each}
 
-  <button class="start" disabled={selected === null} onclick={start}
-    >[START]</button
-  >
+  <button class="start" disabled={selected === null} onclick={start}>
+    [START]
+  </button>
 </aside>
 
 <style>

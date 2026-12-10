@@ -1,15 +1,15 @@
 <script>
-  import { publish, mqttState } from "../mqtt.svelte.js";
-  import { rocrailState } from "../rocrail.svelte.js";
+  import { publish, mqttState } from "../../mqtt.svelte.js";
+  import { rocrailState, blockStatus } from "../../rocrail/state.svelte.js";
   import {
     CELL,
     trackSides,
     switchLines,
     blockSize,
     rail,
-  } from "../geometry.js";
-  import { blockStatus } from "../rocrail.js";
-  import { TOPIC, CMD } from "../messages.js";
+  } from "./geometry.js";
+  import { TOPIC } from "../../topics.js";
+  import { CMD } from "../../commands.js";
 
   let area = $derived.by(() => {
     const pieces = [

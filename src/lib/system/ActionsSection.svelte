@@ -1,6 +1,7 @@
 <script>
   import { publish } from "../mqtt.svelte.js";
-  import { TOPIC, CMD } from "../messages.js";
+  import { CMD } from "../commands.js";
+  import { TOPIC } from "../topics.js";
 
   const ACTIONS = [
     [

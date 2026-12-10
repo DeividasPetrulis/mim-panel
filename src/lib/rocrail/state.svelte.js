@@ -1,6 +1,6 @@
 // Rocrail state: what we currently know about the layout
-import { parseXml, attrs } from "./rocrail.js";
-import { TOPIC } from "./messages.js";
+import { parseXml, attrs } from "./xml.js";
+import { TOPIC } from "../topics.js";
 
 export const rocrailState = $state({
   online: false,
@@ -22,8 +22,6 @@ const LISTS = {
   fb: "sensors",
   bk: "blocks",
 };
-
-// ---- Updates ----
 
 // Check if Rocrail is running. A new (not retained) message means it's online
 function updateOnline(topic, xml, retained) {
@@ -62,13 +60,13 @@ function updateState(el) {
   }
 }
 
-
 // Auto mode changed
 function updateAuto(el) {
   const cmd = el.getAttribute("cmd");
   if (cmd === "on") rocrailState.auto = true;
   else if (cmd === "off") rocrailState.auto = false;
 }
+
 
 /** the MQTT handler calls this for every rocrail message */
 export function handleRocrailMessage(topic, xml, retained) {
@@ -83,4 +81,13 @@ export function handleRocrailMessage(topic, xml, retained) {
   else if (el.tagName === "state") updateState(el);
   else if (el.tagName === "auto") updateAuto(el);
   else if (el.tagName === "plan") updatePlan(el);
+}
+
+/** Returns the status of a block */
+export function blockStatus(bk) {
+  if (bk.state === "closed") return "closed";
+  if (bk.entering === "true") return "entering";
+  if (bk.reserved === "true") return "reserved";
+  if (bk.locid) return "occupied";
+  return "free";
 }

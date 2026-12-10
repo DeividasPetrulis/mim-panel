@@ -1,6 +1,6 @@
 <script>
   import { mqttState } from "../mqtt.svelte.js";
-  import { rocrailState } from "../rocrail.svelte.js";
+  import { rocrailState } from "../rocrail/state.svelte.js";
 
   // Comes from App.svelte
   let { view = $bindable(), devMode = false } = $props();

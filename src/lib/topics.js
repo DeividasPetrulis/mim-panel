@@ -1,5 +1,4 @@
-// All MQTT topics and message shortcuts
-
+// All MQTT Topics
 export const TOPIC = {
   rocrailAll: "rocrail/#", // everything Rocrail sends (what we subscribe to)
   client: "rocrail/service/client", // we send commands to Rocrail here
@@ -10,16 +9,4 @@ export const TOPIC = {
   // our topics..
   eitAll: "eit/#",
   train: "eit/train",
-};
-
-// Rocrail commands
-export const CMD = {
-  powerOn: '<sys cmd="go"/>',
-  powerOff: '<sys cmd="stop"/>',
-  autoOn: '<auto cmd="on"/>',
-  autoOff: '<auto cmd="off"/>',
-  requestPlan: '<model cmd="plan"/>',
-  speed: (id, v) => `<lc id="${id}" V="${v}"/>`,
-  useSchedule: (id, schedule) => `<lc id="${id}" cmd="useschedule" scheduleid="${schedule}"/>`,
-  go: (id) => `<lc id="${id}" cmd="go"/>`,
 };
