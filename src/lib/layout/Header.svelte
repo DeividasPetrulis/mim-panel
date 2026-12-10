@@ -7,7 +7,21 @@
 </script>
 
 <header class="box">
-  <span class="title">TRAIN CONTROL PANEL<span class="cursor">_</span></span>
+  <span class="title">
+    <svg class="logo" viewBox="0 -3 16 15" shape-rendering="crispEdges" fill="currentColor">
+      <rect x="1" y="2" width="5" height="6" />
+      <rect x="2" y="3" width="3" height="2" fill="var(--bg)" />
+      <rect x="6" y="4" width="8" height="4" />
+      <rect x="11" y="1" width="2" height="3" />
+      <rect x="1" y="8" width="14" height="1" />
+      <rect x="2" y="9" width="2" height="2" />
+      <rect x="7" y="9" width="2" height="2" />
+      <rect x="11" y="9" width="2" height="2" />
+      <rect class="puff puff-a" x="12" y="-1" width="1" height="1" />
+      <rect class="puff puff-b" x="14" y="-3" width="2" height="2" />
+    </svg>
+    EXPERTS IN TRAINS
+  </span>
 
   <nav>
     <button class:active={view === "control"} onclick={() => (view = "control")}>
@@ -45,6 +59,25 @@
   }
   .title {
     flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo {
+    width: 32px;
+    height: 30px;
+  }
+
+  .puff {
+    animation: puff 1.2s steps(1) infinite;
+  }
+  .puff-b {
+    animation-delay: -0.6s;
+  }
+  @keyframes puff {
+    50% {
+      opacity: 0;
+    }
   }
 
   nav {
@@ -74,14 +107,5 @@
   }
   .status.online {
     color: var(--fg);
-  }
-
-  .cursor {
-    animation: blink 1s steps(1) infinite;
-  }
-  @keyframes blink {
-    50% {
-      opacity: 0;
-    }
   }
 </style>
