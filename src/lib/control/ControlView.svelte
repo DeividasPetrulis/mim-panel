@@ -3,10 +3,11 @@
   import ScenarioPanel from "./scenarios/ScenarioPanel.svelte";
 </script>
 
-<!-- The CONTROL tab: track plan on the left, scenarios on the right -->
 <div class="split">
   <div class="grow"><TrackPlan /></div>
-  <ScenarioPanel />
+  <div class="side">
+    <ScenarioPanel />
+  </div>
 </div>
 
 <style>
@@ -16,6 +17,13 @@
     align-items: stretch;
     flex: 1;
     min-height: 0;
+  }
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 260px;
+    flex-shrink: 0;
   }
   .grow {
     flex: 1;

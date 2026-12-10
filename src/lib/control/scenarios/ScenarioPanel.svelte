@@ -1,53 +1,60 @@
 <script>
-  import { publish } from "../../mqtt.svelte.js";
-  import { TOPIC } from "../../topics.js";
-  import { CMD } from "../../commands.js";
+  import { SCENARIOS, getSelected, toggleSelected } from "./index.svelte.js";
+  import { rocrailState } from "../../rocrail/state.svelte.js";
 
-  const SCENARIOS = [1, 2, 3, 4, 5];
+  let selected = $derived(getSelected());
 
-  const SCENARIO_TRAINS = {
-    1: ["Train1", "Train2", "Train3"],
-  };
+  let running = $derived(selected?.isRunning?.() ?? false);
 
-  let selected = $state(null);
+  function select(scenario) {
+    if (running) return;
+    toggleSelected(scenario);
+  }
 
-  function select(n) {
-    if (selected === n) selected = null;
-    else selected = n;
+  function canStart() {
+    if (selected === null || running || !rocrailState.online) return false;
+    return selected.canStart?.() ?? true;
   }
 
   function start() {
-    const trains = SCENARIO_TRAINS[selected];
-    if (!trains) return;
-
-    publish(TOPIC.client, CMD.powerOn);
-    publish(TOPIC.client, CMD.autoOn);
-    for (const id of trains) {
-      publish(TOPIC.client, CMD.useSchedule(id, `RUSH-${id}`));
-      publish(TOPIC.client, CMD.go(id));
-    }
-
-    selected = null;
+    selected.start();
   }
 </script>
 
 <aside class="box scenarios">
-  <h2>SCENARIOS</h2>
-  {#each SCENARIOS as n}
-    <button class:active={selected === n} onclick={() => select(n)}>
-      [SCENARIO {n}]
-    </button>
-  {/each}
+  <div class="scroll">
+    <h2>SCENARIOS</h2>
+    {#each SCENARIOS as scenario, i}
+      <button
+        class:active={selected === scenario}
+        onclick={() => select(scenario)}>[{i + 1}] {scenario.name}</button
+      >
 
-  <button class="start" disabled={selected === null} onclick={start}>
-    [START]
-  </button>
+      {#if selected === scenario}
+        <div class="details">
+          <p class="description">{scenario.description}</p>
+        </div>
+      {/if}
+    {/each}
+  </div>
+
+  <button class="start" disabled={!canStart()} onclick={start}
+    >{running ? "[RUNNING...]" : "[START]"}</button
+  >
 </aside>
 
 <style>
   .scenarios {
-    width: 260px;
-    flex-shrink: 0;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -66,8 +73,20 @@
     color: var(--bg);
   }
 
+  .details {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 0 4px 8px;
+    border-left: var(--px) solid var(--dim);
+    margin-left: 4px;
+  }
+  .description {
+    margin: 0;
+    color: var(--dim);
+  }
+
   .start {
-    margin-top: auto;
     text-align: center;
     color: var(--accent);
     border-color: var(--accent);
