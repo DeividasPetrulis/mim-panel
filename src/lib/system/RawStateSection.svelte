@@ -15,8 +15,8 @@
 
 <style>
   .raw {
-    grid-column: 1 / -1;
-    max-height: 60vh;
+    flex: 1;
+    min-height: 0;
     overflow: auto;
   }
   pre {
