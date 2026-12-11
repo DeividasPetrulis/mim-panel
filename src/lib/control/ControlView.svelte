@@ -1,12 +1,16 @@
 <script>
   import TrackPlan from "./plan/TrackPlan.svelte";
   import ScenarioPanel from "./scenarios/ScenarioPanel.svelte";
+  import QuickActionsPanel from "./QuickActionsPanel.svelte";
+  import TrainsPanel from "./TrainsPanel.svelte";
 </script>
 
 <div class="split">
   <div class="grow"><TrackPlan /></div>
   <div class="side">
     <ScenarioPanel />
+    <QuickActionsPanel />
+    <TrainsPanel />
   </div>
 </div>
 
