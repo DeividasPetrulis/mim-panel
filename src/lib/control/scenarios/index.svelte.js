@@ -1,7 +1,8 @@
 // All scenarios and which one is selected
 import rushHour from "./rushHour.js";
+import betOnATrain from "./betOnATrain/index.js";
 
-export const SCENARIOS = [rushHour];
+export const SCENARIOS = [rushHour, betOnATrain];
 
 let selected = $state.raw(null);
 

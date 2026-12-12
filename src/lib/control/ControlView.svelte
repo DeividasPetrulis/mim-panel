@@ -3,10 +3,16 @@
   import ScenarioPanel from "./scenarios/ScenarioPanel.svelte";
   import QuickActionsPanel from "./QuickActionsPanel.svelte";
   import TrainsPanel from "./TrainsPanel.svelte";
+  import { getSelected } from "./scenarios/index.svelte.js";
+
+  // Some scenarios are able to to replace the TrackPlan view (e.g. bet on a train)
+  const View = $derived(getSelected()?.view);
 </script>
 
 <div class="split">
-  <div class="grow"><TrackPlan /></div>
+  <div class="grow">
+    {#if View}<View />{:else}<TrackPlan />{/if}
+  </div>
   <div class="side">
     <ScenarioPanel />
     <QuickActionsPanel />

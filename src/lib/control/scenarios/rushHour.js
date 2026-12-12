@@ -1,4 +1,4 @@
-// Scenario: all trains run one lap at the same time
+// Scenario: rush hour
 import { startAuto, runSchedule, trainsBusy } from "./helpers.js";
 
 const TRAINS = ["Train1", "Train2", "Train3"];
