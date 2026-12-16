@@ -2,6 +2,7 @@
 
 export const CELL = 36; // how many pixels per grid cell
 
+const PLUS_ANGLE = { east: 0, south: -90, west: 180, north: 90 };
 const QUARTER_TURN = { W: "S", S: "E", E: "N", N: "W" };
 const STEPS = { west: 0, north: 1, east: 2, south: 3 };
 
@@ -35,6 +36,17 @@ export function rail(item, from, to) {
   return `M${ax},${ay} Q${cx},${cy} ${bx}, ${by}`;
 }
 
+/** Returns SVG data that puts the direction arrow at the front end of the block */
+export function arrowTransform(bk, lc) {
+  const s = blockSize(bk);
+  const half = (s.isVertical ? s.h : s.w) / 2;
+
+  let angle = PLUS_ANGLE[bk.ori ?? "west"];
+  if (lc.blockenterside === "true") angle += 180;
+
+  return `translate(${s.tx} ${s.ty}) rotate(${angle}) translate(${half - 8} 0)`;
+}
+
 /** Returns the two sides a track piece or sensor connects*/
 export function trackSides(tk) {
   return rotate(tk.type === "curve" ? ["S", "W"] : ["W", "E"], tk.ori);
@@ -50,7 +62,7 @@ export function switchLines(sw) {
 
   if (sw.type === "right") return lines(["W", "E"], ["W", "S"]);
   if (sw.type === "left") return lines(["W", "E"], ["E", "S"]);
-  if (sw.type === "twoway") return lines(["E", "S"], ["E", "N"]);
+  if (sw.type === "twoway") return lines(["E", "N"], ["E", "S"]);
 
   // There are other types too (single line as fallback for now)
   return [{ sides: rotate(["W", "E"], sw.ori), active: true }];

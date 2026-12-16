@@ -1,5 +1,5 @@
 <script>
-  import { publish, mqttState } from "../../mqtt.svelte.js";
+  import { publish } from "../../mqtt.svelte.js";
   import { rocrailState, blockStatus } from "../../rocrail/state.svelte.js";
   import {
     CELL,
@@ -7,9 +7,13 @@
     switchLines,
     blockSize,
     rail,
+    arrowTransform,
   } from "./geometry.js";
   import { TOPIC } from "../../topics.js";
   import { CMD } from "../../commands.js";
+  import { trainColor } from "./trainColors.js";
+  import { getSelected } from "../scenarios/index.svelte.js";
+  import { routesAlong, currentRoute, railsOf } from "./paths.js";
 
   let area = $derived.by(() => {
     const pieces = [
@@ -36,7 +40,55 @@
     };
   });
 
+  /** The train standing in this block */
+  function trainIn(bk) {
+    return Object.values(rocrailState.locos).find((lc) => lc.blockid === bk.id);
+  }
+
   let planLoaded = $derived(Object.keys(rocrailState.tracks).length > 0);
+
+  // Colored train route lines over the track
+  let pathLines = $derived.by(() => {
+    const lines = [];
+    const selected = getSelected();
+    const running = selected?.isRunning?.() ?? false;
+    const schedules = running ? {} : (selected?.schedules ?? {});
+    for (const [id, schedule] of Object.entries(schedules)) {
+      const blocks = rocrailState.schedules[schedule] ?? [];
+      lines.push({ id, kind: "preview", rails: railsOf(routesAlong(blocks)) });
+    }
+    for (const lc of Object.values(rocrailState.locos)) {
+      lines.push({ id: lc.id, kind: "current", rails: railsOf(currentRoute(lc)) });
+    }
+    return lines;
+  });
+
+  // Where several trains use the same piece, they take turns as stripes
+  let segments = $derived.by(() => {
+    const pieces = new Map(); // { kind, d, ids }
+    for (const p of pathLines) {
+      for (const d of p.rails) {
+        const key = p.kind + d;
+        if (!pieces.has(key)) pieces.set(key, { kind: p.kind, d, ids: [] });
+        const ids = pieces.get(key).ids;
+        if (!ids.includes(p.id)) ids.push(p.id);
+      }
+    }
+
+    return [...pieces.values()].flatMap(({ kind, d, ids }) =>
+      ids.sort().map((id, i) => ({
+        key: kind + id + d,
+        kind,
+        d,
+        color: trainColor(id),
+        dash: ids.length > 1 ? `${6} ${6 * (ids.length - 1)}` : undefined,
+        offset: -i * 6,
+      })),
+    );
+  });
+
+  // Dim the normal track while there's a path to show
+  let showingPaths = $derived(pathLines.some((p) => p.rails.length > 0));
 
   // Ask for the plan when the page opens, then again each time Rocrail comes online
   $effect(() => {
@@ -49,7 +101,10 @@
   {#if !planLoaded}
     <h1>[Offline]</h1>
   {:else}
-    <svg viewBox="{area.x} {area.y} {area.w} {area.h}">
+    <svg
+      class:faded={showingPaths}
+      viewBox="{area.x} {area.y} {area.w} {area.h}"
+    >
       <!-- plain tracks -->
       {#each Object.values(rocrailState.tracks) as tk (tk.id)}
         <path class="rail" d={rail(tk, ...trackSides(tk))} />
@@ -66,25 +121,43 @@
         {/each}
       {/each}
 
+      <!-- the track under the sensors -->
+      {#each Object.values(rocrailState.sensors) as fb (fb.id)}
+        <path class="rail" d={rail(fb, ...trackSides(fb))} />
+      {/each}
+
+      <!-- paths -->
+      {#each segments as s (s.key)}
+        <path
+          class="path {s.kind}"
+          d={s.d}
+          stroke={s.color}
+          stroke-dasharray={s.dash}
+          stroke-dashoffset={s.offset}
+        />
+      {/each}
+
       <!-- sensors -->
       {#each Object.values(rocrailState.sensors) as fb (fb.id)}
-        <g>
-          <path class="rail" d={rail(fb, ...trackSides(fb))} />
-          <rect
-            class="sensor"
-            class:on={fb.state === "true"}
-            x={Number(fb.x) * CELL + CELL / 2 - 4}
-            y={Number(fb.y) * CELL + CELL / 2 - 4}
-            width="8"
-            height="8"
-          />
-        </g>
+        <rect
+          class="sensor"
+          class:on={fb.state === "true"}
+          x={Number(fb.x) * CELL + CELL / 2 - 4}
+          y={Number(fb.y) * CELL + CELL / 2 - 4}
+          width="8"
+          height="8"
+        />
       {/each}
 
       <!-- blocks -->
       {#each Object.values(rocrailState.blocks) as bk (bk.id)}
         {@const s = blockSize(bk)}
-        <g class="block {blockStatus(bk)}">
+        {@const lc = trainIn(bk)}
+        <g
+          class="block {blockStatus(bk)}"
+          class:has-train={lc !== undefined}
+          style:--train={lc ? trainColor(lc.id) : undefined}
+        >
           <rect x={s.x} y={s.y} width={s.w} height={s.h} />
           <text
             x={s.tx}
@@ -92,8 +165,16 @@
             dominant-baseline="middle"
             transform={s.isVertical ? `rotate(-90 ${s.tx} ${s.ty})` : undefined}
           >
-            {bk.locid || bk.id}
+            {bk.id}
           </text>
+          {#if lc}
+            <!-- arrow at the front end (the direction the train will drive out) -->
+            <polygon
+              class="arrow"
+              points="-4,-5 4,0 -4,5"
+              transform={arrowTransform(bk, lc)}
+            />
+          {/if}
         </g>
       {/each}
     </svg>
@@ -164,5 +245,29 @@
   }
   .block.closed text {
     fill: var(--dim);
+  }
+
+  .block.has-train rect {
+    fill: var(--train);
+    stroke: var(--train);
+  }
+  .block.has-train text,
+  .arrow {
+    fill: var(--bg);
+  }
+
+  .faded .rail {
+    stroke: var(--dim);
+  }
+  .faded .rail.inactive {
+    opacity: 0.3;
+  }
+
+  .path {
+    fill: none;
+    stroke-width: 4;
+  }
+  .path.preview {
+    opacity: 0.85;
   }
 </style>

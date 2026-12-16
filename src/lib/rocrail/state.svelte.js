@@ -12,6 +12,8 @@ export const rocrailState = $state({
   switches: {},
   sensors: {},
   blocks: {},
+  routes: {},
+  schedules: {},
 });
 
 // Which list each kind of element belongs to
@@ -32,6 +34,29 @@ function updateOnline(topic, xml, retained) {
   }
 }
 
+// Update routes
+function updateRoutes(el) {
+  rocrailState.routes = {};
+  for (const item of el.querySelectorAll("stlist > st")) {
+    const st = attrs(item);
+    st.swcmds = {}; // { sw3: "turnout", sw4: "straight" }
+    for (const cmd of item.querySelectorAll("swcmd")) {
+      st.swcmds[cmd.getAttribute("id")] = cmd.getAttribute("cmd");
+    }
+    rocrailState.routes[st.id] = st;
+  }
+}
+
+// Update schedules
+function updateSchedules(el) {
+  rocrailState.schedules = {};
+  for (const item of el.querySelectorAll("sclist > sc")) {
+    rocrailState.schedules[item.getAttribute("id")] = [
+      ...item.querySelectorAll("scentry"),
+    ].map((entry) => entry.getAttribute("block"));
+  }
+}
+
 // Update all of the lists with the contents of a new plan element
 function updatePlan(el) {
   rocrailState.title = el.getAttribute("title") ?? "";
@@ -43,6 +68,9 @@ function updatePlan(el) {
       rocrailState[list][a.id] = a;
     }
   }
+
+  updateRoutes(el);
+  updateSchedules(el);
 }
 
 // Merge one changed item into its list
