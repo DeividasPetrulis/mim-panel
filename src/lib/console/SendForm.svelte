@@ -15,15 +15,18 @@
 <form class="box send" onsubmit={send}>
   <input bind:value={topic} />
   <input bind:value={text} placeholder="message" />
-  <button>SEND</button>
+  <button class="text-button">[SEND]</button>
 </form>
 
 <style>
   .send {
     display: flex;
-    gap: 8px;
+    gap: 16px;
   }
   .send input {
     flex: 1;
+  }
+  .send input:first-child {
+    flex: 0 0 24ch;
   }
 </style>

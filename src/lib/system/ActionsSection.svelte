@@ -45,7 +45,7 @@
   {#each ACTIONS as row}
     <div class="row">
       {#each row as action}
-        <button onclick={() => publish(action.topic, action.message)}>
+        <button class="text-button" onclick={() => publish(action.topic, action.message)}>
           [{action.label}]
         </button>
       {/each}
@@ -60,7 +60,7 @@
       {/each}
     </select>
     <input type="text" placeholder="input" bind:value />
-    <button class="publish">[PUBLISH]</button>
+    <button class="publish text-button">[PUBLISH]</button>
   </form>
 </section>
 

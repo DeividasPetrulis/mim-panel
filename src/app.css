@@ -60,6 +60,30 @@ select option {
   background: var(--panel);
 }
 
+input,
+select {
+  border: none;
+  border-bottom: var(--px) solid var(--dim);
+  caret-color: var(--accent);
+}
+input:focus,
+select:focus {
+  outline: none;
+  border-bottom-color: var(--fg);
+}
+input::placeholder {
+  color: var(--dim);
+}
+
+.text-button {
+  border: none;
+  padding: 0 4px;
+}
+.text-button:hover:not(:disabled) {
+  background: var(--fg);
+  color: var(--bg);
+}
+
 .box {
   background: var(--panel);
   border: var(--px) solid var(--fg);
