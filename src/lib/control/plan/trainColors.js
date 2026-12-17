@@ -1,6 +1,6 @@
 import { rocrailState } from "../../rocrail/state.svelte.js";
 
-const COLORS = ["#55ccff", "#ff77dd", "#b08cff", "#ffffff"];
+const COLORS = ["#33ddff", "#ff55dd", "#ffffff", "#ff9933"];
 
 // (Train1 = 0)
 function trainIndex(id) {
