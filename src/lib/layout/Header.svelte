@@ -24,17 +24,18 @@
   </span>
 
   <nav>
-    <button class:active={view === "control"} onclick={() => (view = "control")}>
+    <button class="text-button" class:active={view === "control"} onclick={() => (view = "control")}>
       [CONTROL]
     </button>
     {#if devMode}
       <button
+        class="text-button"
         class:active={view === "console"}
         onclick={() => (view = "console")}
       >
         [CONSOLE]
       </button>
-      <button class:active={view === "system"} onclick={() => (view = "system")}>
+      <button class="text-button" class:active={view === "system"} onclick={() => (view = "system")}>
         [SYSTEM]
       </button>
     {/if}
@@ -83,14 +84,6 @@
   nav {
     display: flex;
     gap: 8px;
-  }
-  button {
-    font: inherit;
-    color: var(--fg);
-    background: none;
-    border: none;
-    padding: 0 4px;
-    cursor: pointer;
   }
   button.active {
     background: var(--fg);
