@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fastest lap – place your bet</title>
+<style>
+  /* Same look as Deividas' TRAIN CONTROL PANEL (mim-panel): green CRT terminal, VT323 font, 2px borders. */
+  @font-face{font-family:"VT323";font-display:swap;
+    src:url(https://cdn.jsdelivr.net/npm/@fontsource/vt323/files/vt323-latin-400-normal.woff2) format("woff2")}
+  :root{--bg:#0b0f0b;--panel:#111a11;--fg:#7dff7a;--dim:#3f7a3d;--accent:#ffcc33;--red:#ff5c5c;--px:2px;
+    --font:"VT323",Consolas,"Lucida Console",monospace}
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:22px;line-height:1.25}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 2px,rgba(0,0,0,.25) 2px 3px)}
+  button,input,select{font:inherit;color:var(--fg);background:none;border:var(--px) solid var(--fg);padding:4px;border-radius:0}
+  button{cursor:pointer}
+  button:disabled{color:var(--dim);border-color:var(--dim);cursor:not-allowed}
+  :focus-visible{outline:var(--px) dashed var(--accent);outline-offset:3px}
+  .page{padding:12px;display:grid;gap:12px}
+  .vh{position:absolute;left:-9999px}
+  .panel,.sign{background:var(--panel);border:var(--px) solid var(--fg);padding:8px 12px;box-shadow:var(--px) var(--px) 0 var(--dim)}
+
+  /* header like Deividas' */
+  .sign{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .sign>div{flex:1}
+  .sign h1{margin:0;font-size:22px;font-weight:400;text-transform:uppercase}
+  .sign h1::after{content:"_";animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .sign p{margin:0;color:var(--dim);font-size:18px}
+  .stopall{color:var(--red);border-color:var(--red);text-transform:uppercase}
+  .stopall:hover{background:var(--red);color:var(--bg)}
+
+  .main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px;align-items:start}
+  @media(max-width:1000px){.main{grid-template-columns:1fr}}
+  .panel h2{margin:0 0 8px;font-size:22px;font-weight:400;text-transform:uppercase}
+  .hint{color:var(--dim);font-size:18px;margin:0}
+
+  /* lap clock */
+  .now{font-size:24px;min-height:30px;margin:0 0 4px;text-transform:uppercase}
+  .now.live{color:var(--accent)}
+  .flaps{display:flex;justify-content:center;gap:0;margin:6px 0 16px;user-select:none;border:var(--px) solid var(--dim);padding:8px 0;background:var(--bg)}
+  .flap{width:auto;display:grid;place-items:center;font-size:clamp(84px,11vw,160px);line-height:1;color:var(--fg);text-shadow:0 0 12px rgba(125,255,122,.55)}
+  .flap.small{font-size:clamp(60px,7.6vw,112px);width:auto;align-self:flex-end;color:var(--dim)}
+  .sep{align-self:center;font-size:clamp(70px,9vw,130px);color:var(--fg);width:auto;text-align:center}
+  .flap.flip{animation:none}
+
+  /* speed */
+  .speedrow{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
+  .speedval{font-size:40px;min-width:3.2ch;text-align:right;color:var(--accent)}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;border:0;padding:0;cursor:pointer}
+  input[type=range]::-webkit-slider-runnable-track{height:12px;border:var(--px) solid var(--fg);background:repeating-linear-gradient(90deg,var(--dim) 0 2px,transparent 2px 10px)}
+  input[type=range]::-moz-range-track{height:12px;border:var(--px) solid var(--fg);background:repeating-linear-gradient(90deg,var(--dim) 0 2px,transparent 2px 10px)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:26px;margin-top:-9px;background:var(--fg);border:0}
+  input[type=range]::-moz-range-thumb{width:16px;height:26px;background:var(--fg);border:0;border-radius:0}
+  .ghost,.betbtn,.big,.stopall{text-transform:uppercase}
+  .ghost::before,.betbtn::before,.big::before,.stopall::before{content:"["}
+  .ghost::after,.betbtn::after,.big::after,.stopall::after{content:"]"}
+  .ghost:hover:not(:disabled),.betbtn:hover{background:var(--fg);color:var(--bg)}
+  .opts{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:20px}
+  .opts label{display:inline-flex;gap:8px;align-items:center;cursor:pointer}
+  input[type=checkbox],input[type=radio]{width:16px;height:16px;accent-color:var(--fg)}
+  input[type=number],input[type=text]{background:var(--bg)}
+  input[type=number]{width:64px}
+  input::placeholder{color:var(--dim)}
+
+  .go{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+  .big{padding:14px 8px;font-size:34px}
+  .start{color:var(--accent);border-color:var(--accent)}
+  .start:hover:not(:disabled){background:var(--accent);color:var(--bg)}
+  .finish:hover:not(:disabled){background:var(--fg);color:var(--bg)}
+  .under{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
+
+  /* trains */
+  .board{border:var(--px) solid var(--dim)}
+  .row{display:grid;grid-template-columns:52px 1fr 150px 70px;align-items:center;gap:10px;padding:8px 10px;border:0;border-top:var(--px) dashed var(--dim);width:100%;text-align:left}
+  .row:first-child{border-top:0}
+  .row:hover:not(:disabled){background:#162616}
+  .row:disabled{cursor:default;color:var(--fg)}
+  .row.sel{background:var(--fg);color:var(--bg)}
+  .row.sel *{color:var(--bg)!important}
+  .row.off{opacity:.4}
+  .row.win{background:var(--accent);color:var(--bg);opacity:1}
+  .row.win *{color:var(--bg)!important}
+  .num{font-size:30px}
+  .num::before{content:"#"}
+  .tname{font-size:26px;line-height:1;text-transform:uppercase}
+  .tname small{display:block;font-size:18px;color:var(--dim);text-transform:none}
+  .ttime{font-size:30px;text-align:right}
+  .ttime.soft{font-size:20px;white-space:nowrap;color:var(--dim)}
+  .tbets{font-size:18px;text-align:right;color:var(--dim)}
+  .races{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0 0;font-size:20px}
+  .races label{display:inline-flex;gap:8px;align-items:center;cursor:pointer}
+
+  /* bets */
+  .betform{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+  @media(max-width:560px){.betform{grid-template-columns:1fr}}
+  .betbtns{display:flex;gap:6px;flex-wrap:wrap}
+  .tickets{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;min-height:34px}
+  .ticket{border:var(--px) dashed var(--fg);padding:2px 10px;font-size:20px}
+  .ticket b{font-weight:400;color:var(--accent)}
+  .ticket.won{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+  .ticket.won b{color:var(--bg)}
+  .empty{color:var(--dim);font-size:20px;align-self:center}
+
+  .winner{margin-top:12px;border:var(--px) solid var(--accent);color:var(--accent);padding:10px 14px;display:none;box-shadow:var(--px) var(--px) 0 #7a6218}
+  .winner.show{display:block}
+  .winner h3{margin:0;font-size:48px;font-weight:400;line-height:1;text-transform:uppercase}
+  .winner p{margin:4px 0 0;font-size:22px}
+  .after{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+  details{margin-top:14px;border-top:var(--px) dashed var(--dim);padding-top:8px}
+  details summary{cursor:pointer;color:var(--dim);text-transform:uppercase}
+  .settings{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;margin-top:10px;font-size:20px}
+  .settings input[type=text]{width:100%}
+  .tests{display:flex;gap:6px;flex-wrap:wrap}
+  .tests button{font-size:18px;padding:0 8px}
+  pre{margin:8px 0 0;font-family:var(--font);font-size:18px;white-space:pre-wrap;max-height:150px;overflow:auto;color:var(--dim);border:var(--px) solid var(--dim);padding:6px;background:var(--bg)}
+  .kbd{border:1px solid var(--dim);padding:0 5px}
+
+  /* route picker */
+  .route{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}
+  @media(max-width:1000px){.route{grid-template-columns:1fr}}
+  .map{border:var(--px) solid var(--dim);background:var(--bg);padding:8px}
+  .map svg{width:100%;height:auto;display:block}
+  .map .rail{fill:none;stroke:var(--dim);stroke-width:4;stroke-linecap:square}
+  .map .path{fill:none;stroke:var(--accent);stroke-width:7;stroke-linecap:square;stroke-linejoin:miter}
+  .map .swdot{fill:var(--dim)}.map .swdot.set{fill:var(--bg);stroke:var(--accent);stroke-width:3}
+  .map .swl{font-size:15px;fill:var(--dim)}.map .swl.set{fill:var(--accent)}
+  .map .swdot.hand{stroke:var(--red);stroke-width:4}.map .swl.hand{fill:var(--red)}
+  .map text{fill:var(--dim);font-family:var(--font);font-size:18px}
+  .map .plat{fill:var(--fg);font-size:24px}
+  .handnote{margin-top:10px;border:var(--px) solid var(--red);color:var(--red);padding:6px 10px;font-size:20px;display:none}
+  .handnote.show{display:block}
+  .seg button .hand{display:block;font-size:16px;color:var(--red)}
+  .choice h3{margin:12px 0 6px;font-size:20px;font-weight:400;color:var(--dim);text-transform:uppercase}
+  .choice h3:first-child{margin-top:0}
+  .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .seg button{padding:6px 12px;font-size:24px;min-width:90px;text-align:left;text-transform:uppercase}
+  .seg button small{display:block;font-size:17px;color:var(--dim);text-transform:none}
+  .seg button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+  .seg button[aria-pressed=true] small,.seg button[aria-pressed=true] .hand{color:var(--bg)}
+  .swlist{margin-top:10px;font-size:18px;color:var(--dim);min-height:20px}
+  .mq{display:inline-flex;align-items:center;gap:6px;font-size:18px;color:var(--dim);text-transform:uppercase}
+  .mq i{font-style:normal}.mq i::before{content:"○"}
+  .mq.ok{color:var(--fg)}.mq.ok i::before{content:"●"}
+
+  /* live map */
+  .live{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+  @media(max-width:1000px){.live{grid-template-columns:1fr}}
+  .map .sens{fill:var(--bg);stroke:var(--dim);stroke-width:2}
+  .map .sens.on{fill:var(--red);stroke:var(--red)}
+  .map .sensl{font-size:13px;fill:var(--dim)}
+  .map .blk{font-size:15px;fill:var(--fg)}
+  .map .tr circle{stroke:var(--bg);stroke-width:3}
+  .map .tr text{font-size:16px;fill:var(--bg);font-weight:700}
+  .map .trail{fill:none;stroke-width:5;stroke-dasharray:2 7;opacity:.8}
+  .tlist{border:var(--px) solid var(--dim)}
+  .trow{display:grid;grid-template-columns:22px 1fr;gap:10px;padding:6px 10px;border-top:var(--px) dashed var(--dim);align-items:center}
+  .trow:first-child{border-top:0}
+  .trow i{width:16px;height:16px;display:block}
+  .trow b{font-weight:400;text-transform:uppercase}
+  .trow small{display:block;color:var(--dim);font-size:18px}
+  .evlog{margin-top:10px;max-height:160px}
+  .scens{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
+  .scen{display:flex;flex-direction:column;justify-content:flex-start;text-align:left;padding:8px 10px;border:var(--px) solid var(--dim);background:transparent;color:var(--fg);font:inherit;cursor:pointer}
+  .scen b{display:block;font-weight:400;font-size:24px}
+  .scen span{display:block;color:var(--dim);font-size:17px;line-height:1.15}
+  .scen:hover:not(:disabled){border-color:var(--fg)}
+  .scen.on{border-color:var(--accent);box-shadow:inset 0 0 0 var(--px) var(--accent)}
+  .scen.on b{color:var(--accent)}
+  .scen:disabled{opacity:.45;cursor:not-allowed}
+  .scenbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  .scenbar .big{font-size:24px;padding:8px 14px}
+  .scenstate{font-size:20px;color:var(--dim)}
+  .scenstate.run{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="sign">
+    <div>
+      <h1>Fastest lap</h1>
+      <p>Choose the route, bet on a train, and see which one does its lap fastest</p>
+    </div>
+    <button class="stopall" id="stopAll">Stop all trains</button>
+  </header>
+
+  <section class="panel" aria-label="Scenarios">
+    <div class="under" style="margin:0 0 10px"><h2 style="margin:0">Scenario</h2><span class="mq" id="mq3"><i></i><span>Rocrail not connected</span></span></div>
+    <div class="scens" id="scens"></div>
+    <div class="scenbar">
+      <button class="big start" id="scGo">Start scenario</button>
+      <button class="big finish" id="scStop">Stop at next block</button>
+      <label class="opts" style="margin:0"><input type="checkbox" id="scPlace" checked> Put the trains in their start blocks first</label>
+      <label class="opts" style="margin:0"><input type="checkbox" id="scSensors"> The sensors are working</label>
+      <span class="scenstate" id="scState">Choose a scenario</span>
+    </div>
+    <p class="hint" id="scHint" style="margin-top:8px"></p>
+  </section>
+
+  <div class="main">
+    <section class="panel" aria-label="Run a lap">
+      <p class="now" id="now">Choose the first train on the right</p>
+      <div class="flaps" id="flaps" role="timer" aria-label="Lap time"></div>
+
+      <div class="speedrow">
+        <span class="hint">Speed</span>
+        <input type="range" id="speed" min="0" max="100" step="1" value="50" aria-label="Speed">
+        <span class="speedval" id="speedTxt">50%</span>
+      </div>
+      <div class="opts">
+        <label><input type="checkbox" id="rndStart" checked> Random speed at start (<span id="rngTxt">45–60</span>%)</label>
+        <button class="ghost" id="rnd">Random speed now</button>
+        <label><input type="checkbox" id="hide"> Hide the speed</label>
+        <label><input type="checkbox" id="chaos"> Change it at random every <input type="number" id="chaosSec" value="5" min="2" max="60"> s</label>
+      </div>
+
+      <div class="go">
+        <button class="big start" id="start">Start lap</button>
+        <button class="big finish" id="finish" disabled>Finish lap</button>
+      </div>
+      <div class="under">
+        <span class="hint"><span class="kbd">Space</span> start and finish the lap, <span class="kbd">Esc</span> stop all trains</span>
+        <button class="ghost" id="redo" disabled>Run this train again</button>
+      </div>
+
+      <details>
+        <summary>Settings and test</summary>
+        <div class="settings">
+          <span>Send trains by</span><span><label><input type="radio" name="via" value="mqtt" checked> MQTT (Mosquitto)</label> &nbsp; <label><input type="radio" name="via" value="http"> HTTP (trains.local)</label></span>
+          <span>Train topic</span><input type="text" id="ttopic" value="rocrail/service/command">
+          <span>Controller</span><input type="text" id="url" value="http://trains.local/command/">
+          <span>Random speed</span><span><input type="number" id="rmin" value="45" min="0" max="100"> to <input type="number" id="rmax" value="60" min="0" max="100"> %</span>
+          <span>At the finish</span><span><label><input type="radio" name="fin" value="stop" checked> smooth stop</label> &nbsp; <label><input type="radio" name="fin" value="speed0"> fast stop</label></span>
+          <span>Test a train</span><span class="tests" id="tests"></span>
+          <span>Rocrail broker</span><input type="text" id="broker" value="ws://localhost:9001">
+          <span>Rocrail topic</span><input type="text" id="topic" value="rocrail/service/client">
+          <span>Switches set by hand</span><input type="text" id="manual" value="" placeholder="none" title="Switches without an address in the Rocrail plan">
+        </div>
+        <p class="hint" style="margin-top:10px">With MQTT the page sends &lt;lc id="Train1" V="60" V_max="70" dir="true"/&gt; to the train topic, like Rocrail does. The board must be connected to the same Mosquitto. With HTTP it sends trains.local/command/speed 1 60. The page cannot see the answer, so watch the train.</p>
+        <pre id="log"></pre>
+      </details>
+    </section>
+
+    <section class="panel">
+      <h2>Trains in this race</h2>
+      <div class="board" id="board"></div>
+      <div class="races" id="races"></div>
+
+      <h2 style="margin-top:22px">Place your bet</h2>
+      <div class="betform">
+        <input type="text" id="betName" placeholder="Your name" aria-label="Your name">
+        <div class="betbtns" id="betButtons"></div>
+      </div>
+      <div class="tickets" id="tickets"></div>
+
+      <div class="winner" id="winner" role="status"></div>
+      <div class="after">
+        <button class="ghost" id="showWinner">Show the winner now</button>
+        <button class="ghost" id="newRace">New race</button>
+        <button class="ghost" id="clearBets">Clear bets</button>
+      </div>
+    </section>
+  </div>
+
+
+  <section class="panel" aria-label="Where are the trains">
+    <div class="under" style="margin:0 0 12px"><h2 style="margin:0">Where are the trains</h2>
+      <span class="opts" style="margin:0"><button class="ghost" id="demo">Demo without Rocrail</button><span class="mq" id="mq2"><i></i><span>Rocrail not connected</span></span></span></div>
+    <div class="live">
+      <div class="map"><svg id="live" role="img" aria-label="Live map of the track with the trains"></svg></div>
+      <div>
+        <div class="tlist" id="tlist"></div>
+        <div class="opts">
+          <label>Finish the lap when the train passes <select id="finSensor"></select></label>
+          <label>Speed guess <input type="number" id="cps" value="2" min="0.2" max="10" step="0.1"> track pieces per second at 50%</label>
+        </div>
+        <p class="hint" style="margin-top:8px">The trains move on the map from what Rocrail says: the block they are in, where they go next and the sensors they pass. Between two sensors the place is a guess from the speed.</p>
+        <pre class="evlog" id="evlog"></pre>
+      </div>
+    </div>
+  </section>
+  <section class="panel" aria-label="Choose the route">
+    <div class="under" style="margin:0 0 12px"><h2 style="margin:0">Choose the route</h2><span class="mq" id="mq"><i></i><span>Rocrail not connected</span></span></div>
+    <div class="route">
+      <div class="map"><svg id="map" role="img" aria-label="Map of the track with the chosen route"></svg></div>
+      <div class="choice">
+        <h3>The train starts at</h3>
+        <div class="seg" id="from"></div>
+        <h3>Which way round</h3>
+        <div class="seg" id="way"></div>
+        <h3>It ends at</h3>
+        <div class="seg" id="to"></div>
+        <div class="under" style="margin-top:16px">
+          <button class="ghost" id="setRoute">Set the switches now</button>
+          <label class="opts" style="margin:0"><input type="checkbox" id="routeAtStart" checked> Set them when the lap starts</label>
+        </div>
+        <div class="handnote" id="handnote" role="note"></div>
+        <p class="swlist" id="swlist"></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const TRAINS=[{n:1,name:'Train 1',desc:'The express'},{n:2,name:'Train 2',desc:'The cargo train'},{n:3,name:'Train 3',desc:'The winter train'}];
+const $=id=>document.getElementById(id);
+const S={racing:{1:true,2:true,3:false},current:null,next:null,running:false,t0:0,elapsed:0,results:{},bets:[],speedUsed:{},chaosTimer:null,shown:false};
+
+// ---------- commands to the train controller ----------
+function send(cmd){
+  if(document.querySelector('input[name=via]:checked').value==='mqtt'){
+    const p=cmd.split(' '),n=p[1],v=p[0]==='stop'?0:Math.max(0,Math.min(70,+p[2]||0));
+    // same message Rocrail sends to the board: V / V_max * 70 = power, so V_max 70 gives V = power %
+    mqPublish($('ttopic').value,`<lc id="Train${n}" V="${v}" V_max="70" dir="true"/>`);
+    return;
+  }
+  const url=$('url').value.replace(/\/?$/,'/')+encodeURIComponent(cmd);
+  log(cmd);
+  fetch(url,{mode:'no-cors',cache:'no-store'}).catch(e=>log('  could not reach the controller: '+e.message));
+}
+function log(t){const l=$('log');l.textContent=new Date().toLocaleTimeString()+'  '+t+'\n'+l.textContent;}
+const setSpeed=(n,v)=>send(`speed ${n} ${v}`);
+const stopTrain=n=>document.querySelector('input[name=fin]:checked').value==='stop'?send(`stop ${n}`):send(`speed ${n} 0`);
+function stopAll(){if(typeof scEmergency==='function')scEmergency();for(const t of TRAINS)send(`speed ${t.n} 0`);stopChaos();if(S.running){S.running=false;S.elapsed=0;}render();if(typeof renderRoute==='function')renderRoute();}
+
+// ---------- speed ----------
+const speed=()=>+$('speed').value;
+// random whole number between the two settings (45 to 60 by default)
+function pickRandom(){const a=Math.min(+$('rmin').value,+$('rmax').value),b=Math.max(+$('rmin').value,+$('rmax').value);
+  return a+Math.floor(Math.random()*(b-a+1));}
+function randomSpeed(){$('speed').value=pickRandom();onSpeed();}
+function onSpeed(){$('speedTxt').textContent=$('hide').checked?'?':speed()+'%';
+  if(S.running){setSpeed(S.current,speed());S.speedUsed[S.current].push(speed());}}
+function startChaos(){stopChaos();if(!$('chaos').checked)return;S.chaosTimer=setInterval(()=>{if(S.running)randomSpeed();},Math.max(2,+$('chaosSec').value)*1000);}
+function stopChaos(){clearInterval(S.chaosTimer);S.chaosTimer=null;}
+
+// ---------- one lap ----------
+function startLap(){
+  if(S.running||!S.current||!S.racing[S.current]||S.results[S.current]!=null)return;
+  if($('rndStart').checked)$('speed').value=pickRandom();   // Start lap: random speed, 45 to 60 by default
+  if($('routeAtStart').checked)setRoute();
+  S.speedUsed[S.current]=[speed()];setSpeed(S.current,speed());
+  S.t0=performance.now();S.running=true;S.shown=false;startChaos();render();renderRoute();
+}
+function finishLap(){
+  if(!S.running)return;
+  const t=(performance.now()-S.t0)/1000;S.running=false;stopChaos();stopTrain(S.current);
+  S.results[S.current]=t;S.elapsed=t;
+  const nx=TRAINS.find(x=>S.racing[x.n]&&S.results[x.n]==null);S.next=nx?nx.n:null;render();renderRoute();
+}
+function redo(){if(S.running)return;delete S.results[S.current];S.elapsed=0;render();}
+function pick(n){if(S.running)return;S.current=n;S.elapsed=S.results[n]??0;render();}
+function placeBet(n){const name=$('betName').value.trim()||('Guest '+(S.bets.length+1));S.bets.push({name,n});$('betName').value='';render();}
+
+// ---------- drawing ----------
+const fmt=s=>{const m=Math.floor(s/60),r=s-m*60;return String(m).padStart(2,'0')+':'+r.toFixed(1).padStart(4,'0');};
+let shownClock='';
+function drawClock(s){
+  const txt=fmt(s);if(txt===shownClock)return;
+  const first=!shownClock;shownClock=txt;const f=$('flaps');
+  if(first)f.innerHTML=[...txt].map((c,i)=>c===':'||c==='.'?`<span class="sep">${c}</span>`:`<span class="flap${i===6?' small':''}"></span>`).join('');
+  [...txt].forEach((c,i)=>{const el=f.children[i];if(!el.classList.contains('flap')||el.textContent===c)return;
+    el.textContent=c;if(!first){el.classList.remove('flip');void el.offsetWidth;el.classList.add('flip');}});
+}
+const avg=a=>a&&a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length)+'% speed':'';
+const ranking=()=>TRAINS.filter(t=>S.racing[t.n]&&S.results[t.n]!=null).sort((a,b)=>S.results[a.n]-S.results[b.n]);
+function render(){
+  const hide=$('hide').checked,rank=ranking(),racing=TRAINS.filter(t=>S.racing[t.n]);
+  const allDone=racing.length>0&&racing.every(t=>S.results[t.n]!=null);
+  const winner=(S.shown||allDone)&&rank.length?rank[0].n:null;
+  const place=n=>{const i=rank.findIndex(t=>t.n===n);return i<0?'':['1st','2nd','3rd'][i];};
+  $('board').innerHTML=TRAINS.map(t=>{const nb=S.bets.filter(b=>b.n===t.n).length,done=S.results[t.n]!=null;
+    const status=done?fmt(S.results[t.n]):(S.running&&S.current===t.n?'on its lap':(S.racing[t.n]?'not run yet':'not racing'));
+    const extra=[place(t.n),done&&(!hide||allDone||S.shown)?avg(S.speedUsed[t.n]):''].filter(Boolean).join(', ');
+    return `<button class="row ${S.current===t.n?'sel':''} ${S.racing[t.n]?'':'off'} ${winner===t.n?'win':''}" data-n="${t.n}" ${S.running?'disabled':''} aria-pressed="${S.current===t.n}">
+      <span class="num">${t.n}</span>
+      <span class="tname">${t.name}<small>${t.desc}${extra?', '+extra:''}</small></span>
+      <span class="ttime ${done?'':'soft'}">${status}</span>
+      <span class="tbets">${nb?nb+(nb>1?' bets':' bet'):''}</span></button>`}).join('');
+  $('races').innerHTML=TRAINS.map(t=>`<label><input type="checkbox" data-race="${t.n}" ${S.racing[t.n]?'checked':''} ${S.running?'disabled':''}> ${t.name} races</label>`).join('');
+  $('betButtons').innerHTML=racing.map(t=>`<button class="betbtn" data-bet="${t.n}">${t.name}</button>`).join('');
+  $('tickets').innerHTML=S.bets.length?S.bets.map(b=>`<span class="ticket ${winner&&b.n===winner?'won':''}">${b.name} <b>on Train ${b.n}</b></span>`).join(''):'<span class="empty">No bets yet. Write your name and pick a train.</span>';
+  const w=$('winner');
+  if(winner){const t=TRAINS[winner-1],ok=S.bets.filter(b=>b.n===winner).map(b=>b.name);
+    w.innerHTML=`<h3>${t.name} wins</h3><p>Lap time ${fmt(S.results[winner])}. ${S.bets.length?(ok.length?'Well done, '+ok.join(', ')+'!':'Nobody bet on it this time.'):''}</p>`;w.classList.add('show');}
+  else w.classList.remove('show');
+  const cur=S.current?TRAINS[S.current-1].name:'';
+  const now=$('now');now.classList.toggle('live',S.running);
+  now.textContent=S.running?`${cur} is on its lap`:!S.current?'Choose the first train on the right':
+    S.results[S.current]!=null?(S.next?`${cur} is done. Put ${TRAINS[S.next-1].name} on the track and choose it`:(allDone?'All trains have run':`${cur} is done`)):
+    !S.racing[S.current]?`${cur} is not in this race`:`${cur} is on the start line`;
+  $('start').disabled=S.running||!S.current||!S.racing[S.current]||S.results[S.current]!=null;
+  $('finish').disabled=!S.running;
+  $('redo').disabled=S.running||!S.current||S.results[S.current]==null;
+  $('speedTxt').textContent=hide?'?':speed()+'%';
+}
+function tick(){drawClock(S.running?(performance.now()-S.t0)/1000:S.elapsed);requestAnimationFrame(tick);}
+
+// ---------- events ----------
+$('board').addEventListener('click',e=>{const r=e.target.closest('.row');if(r)pick(+r.dataset.n);});
+$('races').addEventListener('change',e=>{const n=e.target.dataset.race;if(n){S.racing[n]=e.target.checked;render();}});
+$('betButtons').addEventListener('click',e=>{const n=e.target.dataset.bet;if(n)placeBet(+n);});
+$('clearBets').onclick=()=>{S.bets=[];render();};
+$('rmin').oninput=$('rmax').oninput=()=>{$('rngTxt').textContent=Math.min(+$('rmin').value,+$('rmax').value)+'–'+Math.max(+$('rmin').value,+$('rmax').value);};
+$('speed').oninput=onSpeed;$('rnd').onclick=randomSpeed;$('hide').onchange=render;$('chaos').onchange=()=>{if(S.running)startChaos();};
+$('start').onclick=startLap;$('finish').onclick=finishLap;$('redo').onclick=redo;$('stopAll').onclick=stopAll;
+$('showWinner').onclick=()=>{S.shown=true;render();};
+$('newRace').onclick=()=>{if(S.running)return;S.results={};S.speedUsed={};S.bets=[];S.elapsed=0;S.shown=false;S.current=null;S.next=null;render();};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type==='text')return;
+  if(e.code==='Space'){e.preventDefault();S.running?finishLap():startLap();}
+  if(e.code==='Escape')stopAll();});
+$('tests').innerHTML=TRAINS.map(t=>`<button class="ghost" data-t="${t.n}">Train ${t.n} at 40%</button><button class="ghost" data-s="${t.n}">Stop ${t.n}</button>`).join('');
+$('tests').addEventListener('click',e=>{const a=e.target.dataset;if(a.t)setSpeed(+a.t,40);if(a.s)send(`speed ${a.s} 0`);});
+
+// ---------- tiny MQTT client (MQTT 3.1.1 over WebSocket, publish only) ----------
+const MQ={ws:null,ok:false,ping:null};
+function mqEnc(str){return new TextEncoder().encode(str);}
+function mqLen(n){const o=[];do{let b=n%128;n=Math.floor(n/128);if(n>0)b|=128;o.push(b);}while(n>0);return o;}
+function mqStr(str){const b=mqEnc(str);return [b.length>>8,b.length&255,...b];}
+function mqConnect(){
+  try{MQ.ws&&MQ.ws.close();}catch(e){}
+  MQ.ok=false;mqShow();
+  let ws;try{ws=new WebSocket($('broker').value,'mqtt');}catch(e){log('broker address is not valid');return;}
+  ws.binaryType='arraybuffer';MQ.ws=ws;
+  ws.onopen=()=>{const vh=[...mqStr('MQTT'),4,2,0,60],pl=mqStr('fastest-lap-'+Math.random().toString(16).slice(2,8));
+    ws.send(new Uint8Array([0x10,...mqLen(vh.length+pl.length),...vh,...pl]));};
+  ws.onmessage=e=>{const b=new Uint8Array(e.data);let i=0;
+    while(i<b.length){const type=b[i]>>4;let mul=1,len=0,j=i+1,d;do{d=b[j++];len+=(d&127)*mul;mul*=128;}while(d&128);
+      const body=b.subarray(j,j+len);
+      if(type===2){MQ.ok=body[1]===0;mqShow();if(MQ.ok){log('connected to Rocrail broker');mqSubscribe(['rocrail/service/info','rocrail/service/field']);}}
+      else if(type===3){const tl=(body[0]<<8)|body[1];const topic=new TextDecoder().decode(body.subarray(2,2+tl));
+        const qos=(b[i]>>1)&3;const off=2+tl+(qos?2:0);onRocrail(topic,new TextDecoder().decode(body.subarray(off)));}
+      i=j+len;}};
+  ws.onclose=()=>{MQ.ok=false;mqShow();clearInterval(MQ.ping);setTimeout(mqConnect,5000);};
+  ws.onerror=()=>{};
+  clearInterval(MQ.ping);MQ.ping=setInterval(()=>{if(MQ.ok)ws.send(new Uint8Array([0xC0,0]));},30000);
+}
+function mqSubscribe(topics){let pl=[];for(const t of topics)pl.push(...mqStr(t),0);
+  const vh=[0,1];MQ.ws.send(new Uint8Array([0x82,...mqLen(vh.length+pl.length),...vh,...pl]));}
+function mqPublish(topic,text){
+  if(!MQ.ok){log('not sent, Rocrail broker not connected: '+text);return false;}
+  const vh=mqStr(topic),pl=[...mqEnc(text)];
+  MQ.ws.send(new Uint8Array([0x30,...mqLen(vh.length+pl.length),...vh,...pl]));log('rocrail '+text);return true;
+}
+function mqShow(){for(const id of ['mq','mq2','mq3']){const m=$(id);if(!m)continue;m.classList.toggle('ok',MQ.ok);m.lastElementChild.textContent=MQ.ok?'Rocrail connected':'Rocrail not connected';}}
+
+// ---------- routes: every switch on the way is set before the train leaves ----------
+// Switch positions as in the team's Rocrail plan eit-railway-v1.0 (sw14 is drawn there as a Y switch: sw8 to sw7 is 'straight')
+const WAYS={
+  P1:[{id:'long',name:'Long way',desc:'past the Mill and the castle',sw:{sw11:'straight',sw12:'straight',sw6:'straight',sw4:'straight',sw3:'straight'},
+        pts:[[22,12],[54,12],[54,38],[15,38]]},
+      {id:'short',name:'Short way',desc:'through the middle',sw:{sw11:'turnout',sw8:'turnout',sw14:'straight',sw7:'turnout',sw13:'straight',sw4:'turnout',sw3:'straight'},
+        pts:[[22,12],[48,12],[48,23],[43,23],[43,28],[38,28],[38,33],[33,33],[33,38],[15,38]]}],
+  P2:[{id:'mid',name:'Middle way',desc:'past the castle',sw:{sw8:'straight',sw14:'straight',sw7:'turnout',sw13:'straight',sw4:'turnout',sw3:'straight'},
+        pts:[[22,15],[43,15],[43,28],[38,28],[38,33],[33,33],[33,38],[15,38]]}],
+  P3:[{id:'c',name:'Block C',desc:'straight down the centre',sw:{sw7:'straight',sw13:'straight',sw4:'turnout',sw3:'straight'},
+        pts:[[22,18],[38,18],[38,33],[33,33],[33,38],[15,38]]}]};
+const ARRIVE={P1:{sw:{sw2:'straight',sw1:'straight'},pts:[[15,38],[15,12],[22,12]]},
+              P2:{sw:{sw2:'straight',sw1:'turnout'},pts:[[15,38],[15,15],[22,15]]},
+              P3:{sw:{sw2:'turnout'},pts:[[15,38],[15,18],[22,18]]}};
+const R={from:'P1',way:'long',to:'P1',set:{}};
+const manualSet=()=>new Set($('manual').value.split(/[ ,;]+/).filter(Boolean));
+const CELLS=[{"x": 15, "y": 12, "l": ["ES"], "id": "tk19"}, {"x": 15, "y": 23, "l": ["NS"], "id": "tk27"}, {"x": 15, "y": 28, "l": ["NS"], "id": "tk28"}, {"x": 15, "y": 33, "l": ["NS"], "id": "tk29"}, {"x": 15, "y": 38, "l": ["NE"], "id": "tk30"}, {"x": 18, "y": 38, "l": ["EW"], "id": "tk31"}, {"x": 21, "y": 38, "l": ["EW"], "id": "tk32"}, {"x": 27, "y": 38, "l": ["EW"], "id": "tk35"}, {"x": 33, "y": 33, "l": ["ES"], "id": "tk36"}, {"x": 38, "y": 18, "l": ["SW"], "id": "tk37"}, {"x": 38, "y": 23, "l": ["NS"], "id": "tk38"}, {"x": 30, "y": 38, "l": ["EW"], "id": "tk41"}, {"x": 38, "y": 38, "l": ["EW"], "id": "tk43"}, {"x": 43, "y": 33, "l": ["SW"], "id": "tk44"}, {"x": 43, "y": 15, "l": ["SW"], "id": "tk46"}, {"x": 43, "y": 18, "l": ["NS"], "id": "tk47"}, {"x": 38, "y": 15, "l": ["EW"], "id": "tk48"}, {"x": 38, "y": 12, "l": ["EW"], "id": "tk49"}, {"x": 48, "y": 15, "l": ["NS"], "id": "tk50"}, {"x": 48, "y": 18, "l": ["NS"], "id": "tk51"}, {"x": 48, "y": 23, "l": ["NW"], "id": "tk52"}, {"x": 43, "y": 12, "l": ["EW"], "id": "tk53"}, {"x": 51, "y": 12, "l": ["EW"], "id": "tk54"}, {"x": 48, "y": 38, "l": ["EW"], "id": "tk55"}, {"x": 54, "y": 38, "l": ["NW"], "id": "tk56"}, {"x": 54, "y": 12, "l": ["SW"], "id": "tk57"}, {"x": 54, "y": 15, "l": ["NS"], "id": "tk58"}, {"x": 54, "y": 18, "l": ["NS"], "id": "tk59"}, {"x": 54, "y": 23, "l": ["NS"], "id": "tk60"}, {"x": 54, "y": 33, "l": ["NS"], "id": "tk62"}, {"x": 51, "y": 38, "l": ["EW"], "id": "tk63"}, {"x": 51, "y": 28, "l": ["EW"], "id": "tk64"}, {"x": 48, "y": 28, "l": ["EW"], "id": "tk65"}, {"x": 18, "y": 12, "l": ["EW"], "id": "xfb1"}, {"x": 18, "y": 15, "l": ["EW"], "id": "xfb2"}, {"x": 18, "y": 18, "l": ["EW"], "id": "xfb3"}, {"x": 33, "y": 18, "l": ["EW"], "id": "xfb4"}, {"x": 33, "y": 15, "l": ["EW"], "id": "xfb5"}, {"x": 33, "y": 12, "l": ["EW"], "id": "xfb6"}, {"x": 24, "y": 33, "l": ["NS"], "id": "xfb7"}, {"x": 15, "y": 13, "l": ["NS"], "id": "g1"}, {"x": 15, "y": 14, "l": ["NS"], "id": "g2"}, {"x": 15, "y": 22, "l": ["NS"], "id": "g3"}, {"x": 15, "y": 21, "l": ["NS"], "id": "g4"}, {"x": 15, "y": 20, "l": ["NS"], "id": "g5"}, {"x": 15, "y": 24, "l": ["NS"], "id": "g7"}, {"x": 15, "y": 25, "l": ["NS"], "id": "g8"}, {"x": 15, "y": 26, "l": ["NS"], "id": "g9"}, {"x": 15, "y": 27, "l": ["NS"], "id": "g10"}, {"x": 15, "y": 29, "l": ["NS"], "id": "g11"}, {"x": 15, "y": 30, "l": ["NS"], "id": "g12"}, {"x": 15, "y": 31, "l": ["NS"], "id": "g13"}, {"x": 15, "y": 32, "l": ["NS"], "id": "g14"}, {"x": 15, "y": 34, "l": ["NS"], "id": "g15"}, {"x": 15, "y": 35, "l": ["NS"], "id": "g16"}, {"x": 15, "y": 36, "l": ["NS"], "id": "g17"}, {"x": 15, "y": 37, "l": ["NS"], "id": "g18"}, {"x": 16, "y": 38, "l": ["EW"], "id": "g19"}, {"x": 17, "y": 38, "l": ["EW"], "id": "g20"}, {"x": 19, "y": 38, "l": ["EW"], "id": "g21"}, {"x": 20, "y": 38, "l": ["EW"], "id": "g22"}, {"x": 22, "y": 38, "l": ["EW"], "id": "g23"}, {"x": 28, "y": 38, "l": ["EW"], "id": "g25"}, {"x": 29, "y": 38, "l": ["EW"], "id": "g26"}, {"x": 26, "y": 38, "l": ["EW"], "id": "g27"}, {"x": 34, "y": 33, "l": ["EW"], "id": "g29"}, {"x": 35, "y": 33, "l": ["EW"], "id": "g30"}, {"x": 36, "y": 33, "l": ["EW"], "id": "g31"}, {"x": 33, "y": 34, "l": ["NS"], "id": "g33"}, {"x": 33, "y": 35, "l": ["NS"], "id": "g34"}, {"x": 33, "y": 36, "l": ["NS"], "id": "g35"}, {"x": 38, "y": 19, "l": ["NS"], "id": "g37"}, {"x": 38, "y": 20, "l": ["NS"], "id": "g38"}, {"x": 38, "y": 21, "l": ["NS"], "id": "g39"}, {"x": 38, "y": 22, "l": ["NS"], "id": "g40"}, {"x": 38, "y": 24, "l": ["NS"], "id": "g41"}, {"x": 38, "y": 25, "l": ["NS"], "id": "g42"}, {"x": 38, "y": 26, "l": ["NS"], "id": "g43"}, {"x": 31, "y": 38, "l": ["EW"], "id": "g45"}, {"x": 39, "y": 38, "l": ["EW"], "id": "g47"}, {"x": 40, "y": 38, "l": ["EW"], "id": "g48"}, {"x": 41, "y": 38, "l": ["EW"], "id": "g49"}, {"x": 37, "y": 38, "l": ["EW"], "id": "g51"}, {"x": 36, "y": 38, "l": ["EW"], "id": "g52"}, {"x": 35, "y": 38, "l": ["EW"], "id": "g53"}, {"x": 42, "y": 33, "l": ["EW"], "id": "g55"}, {"x": 41, "y": 33, "l": ["EW"], "id": "g56"}, {"x": 40, "y": 33, "l": ["EW"], "id": "g57"}, {"x": 43, "y": 34, "l": ["NS"], "id": "g59"}, {"x": 43, "y": 35, "l": ["NS"], "id": "g60"}, {"x": 43, "y": 36, "l": ["NS"], "id": "g61"}, {"x": 42, "y": 15, "l": ["EW"], "id": "g63"}, {"x": 41, "y": 15, "l": ["EW"], "id": "g64"}, {"x": 40, "y": 15, "l": ["EW"], "id": "g65"}, {"x": 39, "y": 15, "l": ["EW"], "id": "g66"}, {"x": 43, "y": 16, "l": ["NS"], "id": "g67"}, {"x": 43, "y": 17, "l": ["NS"], "id": "g68"}, {"x": 43, "y": 19, "l": ["NS"], "id": "g69"}, {"x": 43, "y": 20, "l": ["NS"], "id": "g70"}, {"x": 43, "y": 21, "l": ["NS"], "id": "g71"}, {"x": 39, "y": 12, "l": ["EW"], "id": "g73"}, {"x": 40, "y": 12, "l": ["EW"], "id": "g74"}, {"x": 41, "y": 12, "l": ["EW"], "id": "g75"}, {"x": 42, "y": 12, "l": ["EW"], "id": "g76"}, {"x": 48, "y": 14, "l": ["NS"], "id": "g77"}, {"x": 48, "y": 16, "l": ["NS"], "id": "g79"}, {"x": 48, "y": 17, "l": ["NS"], "id": "g80"}, {"x": 48, "y": 19, "l": ["NS"], "id": "g81"}, {"x": 48, "y": 20, "l": ["NS"], "id": "g82"}, {"x": 48, "y": 21, "l": ["NS"], "id": "g83"}, {"x": 48, "y": 22, "l": ["NS"], "id": "g84"}, {"x": 47, "y": 23, "l": ["EW"], "id": "g85"}, {"x": 46, "y": 23, "l": ["EW"], "id": "g86"}, {"x": 45, "y": 23, "l": ["EW"], "id": "g87"}, {"x": 44, "y": 12, "l": ["EW"], "id": "g89"}, {"x": 45, "y": 12, "l": ["EW"], "id": "g90"}, {"x": 46, "y": 12, "l": ["EW"], "id": "g91"}, {"x": 52, "y": 12, "l": ["EW"], "id": "g93"}, {"x": 53, "y": 12, "l": ["EW"], "id": "g94"}, {"x": 50, "y": 12, "l": ["EW"], "id": "g95"}, {"x": 49, "y": 38, "l": ["EW"], "id": "g97"}, {"x": 50, "y": 38, "l": ["EW"], "id": "g98"}, {"x": 47, "y": 38, "l": ["EW"], "id": "g99"}, {"x": 46, "y": 38, "l": ["EW"], "id": "g100"}, {"x": 45, "y": 38, "l": ["EW"], "id": "g101"}, {"x": 54, "y": 37, "l": ["NS"], "id": "g103"}, {"x": 54, "y": 36, "l": ["NS"], "id": "g104"}, {"x": 54, "y": 35, "l": ["NS"], "id": "g105"}, {"x": 54, "y": 34, "l": ["NS"], "id": "g106"}, {"x": 53, "y": 38, "l": ["EW"], "id": "g107"}, {"x": 52, "y": 38, "l": ["EW"], "id": "g108"}, {"x": 54, "y": 13, "l": ["NS"], "id": "g109"}, {"x": 54, "y": 14, "l": ["NS"], "id": "g110"}, {"x": 54, "y": 16, "l": ["NS"], "id": "g111"}, {"x": 54, "y": 17, "l": ["NS"], "id": "g112"}, {"x": 54, "y": 19, "l": ["NS"], "id": "g113"}, {"x": 54, "y": 20, "l": ["NS"], "id": "g114"}, {"x": 54, "y": 21, "l": ["NS"], "id": "g115"}, {"x": 54, "y": 22, "l": ["NS"], "id": "g116"}, {"x": 54, "y": 24, "l": ["NS"], "id": "g117"}, {"x": 54, "y": 25, "l": ["NS"], "id": "g118"}, {"x": 54, "y": 26, "l": ["NS"], "id": "g119"}, {"x": 54, "y": 32, "l": ["NS"], "id": "g121"}, {"x": 54, "y": 31, "l": ["NS"], "id": "g122"}, {"x": 54, "y": 30, "l": ["NS"], "id": "g123"}, {"x": 52, "y": 28, "l": ["EW"], "id": "g125"}, {"x": 50, "y": 28, "l": ["EW"], "id": "g127"}, {"x": 49, "y": 28, "l": ["EW"], "id": "g128"}, {"x": 47, "y": 28, "l": ["EW"], "id": "g129"}, {"x": 46, "y": 28, "l": ["EW"], "id": "g130"}, {"x": 45, "y": 28, "l": ["EW"], "id": "g131"}, {"x": 15, "y": 17, "l": ["NS"], "id": "g134"}, {"x": 40, "y": 28, "l": ["EW"], "id": "g136"}, {"x": 41, "y": 28, "l": ["EW"], "id": "g137"}, {"x": 38, "y": 30, "l": ["NS"], "id": "g140"}, {"x": 38, "y": 31, "l": ["NS"], "id": "g141"}, {"x": 43, "y": 25, "l": ["NS"], "id": "g144"}, {"x": 43, "y": 26, "l": ["NS"], "id": "g145"}, {"x": 19, "y": 12, "l": ["EW"], "id": "g147"}, {"x": 20, "y": 12, "l": ["EW"], "id": "g148"}, {"x": 17, "y": 12, "l": ["EW"], "id": "g149"}, {"x": 16, "y": 12, "l": ["EW"], "id": "g150"}, {"x": 19, "y": 15, "l": ["EW"], "id": "g151"}, {"x": 20, "y": 15, "l": ["EW"], "id": "g152"}, {"x": 17, "y": 15, "l": ["EW"], "id": "g153"}, {"x": 19, "y": 18, "l": ["EW"], "id": "g155"}, {"x": 20, "y": 18, "l": ["EW"], "id": "g156"}, {"x": 17, "y": 18, "l": ["EW"], "id": "g157"}, {"x": 34, "y": 18, "l": ["EW"], "id": "g159"}, {"x": 35, "y": 18, "l": ["EW"], "id": "g160"}, {"x": 36, "y": 18, "l": ["EW"], "id": "g161"}, {"x": 37, "y": 18, "l": ["EW"], "id": "g162"}, {"x": 32, "y": 18, "l": ["EW"], "id": "g163"}, {"x": 31, "y": 18, "l": ["EW"], "id": "g164"}, {"x": 30, "y": 18, "l": ["EW"], "id": "g165"}, {"x": 29, "y": 18, "l": ["EW"], "id": "g166"}, {"x": 28, "y": 18, "l": ["EW"], "id": "g167"}, {"x": 27, "y": 18, "l": ["EW"], "id": "g168"}, {"x": 26, "y": 18, "l": ["EW"], "id": "g169"}, {"x": 25, "y": 18, "l": ["EW"], "id": "g170"}, {"x": 34, "y": 15, "l": ["EW"], "id": "g171"}, {"x": 35, "y": 15, "l": ["EW"], "id": "g172"}, {"x": 36, "y": 15, "l": ["EW"], "id": "g173"}, {"x": 37, "y": 15, "l": ["EW"], "id": "g174"}, {"x": 32, "y": 15, "l": ["EW"], "id": "g175"}, {"x": 31, "y": 15, "l": ["EW"], "id": "g176"}, {"x": 30, "y": 15, "l": ["EW"], "id": "g177"}, {"x": 29, "y": 15, "l": ["EW"], "id": "g178"}, {"x": 28, "y": 15, "l": ["EW"], "id": "g179"}, {"x": 27, "y": 15, "l": ["EW"], "id": "g180"}, {"x": 26, "y": 15, "l": ["EW"], "id": "g181"}, {"x": 25, "y": 15, "l": ["EW"], "id": "g182"}, {"x": 34, "y": 12, "l": ["EW"], "id": "g183"}, {"x": 35, "y": 12, "l": ["EW"], "id": "g184"}, {"x": 36, "y": 12, "l": ["EW"], "id": "g185"}, {"x": 37, "y": 12, "l": ["EW"], "id": "g186"}, {"x": 32, "y": 12, "l": ["EW"], "id": "g187"}, {"x": 31, "y": 12, "l": ["EW"], "id": "g188"}, {"x": 30, "y": 12, "l": ["EW"], "id": "g189"}, {"x": 29, "y": 12, "l": ["EW"], "id": "g190"}, {"x": 28, "y": 12, "l": ["EW"], "id": "g191"}, {"x": 27, "y": 12, "l": ["EW"], "id": "g192"}, {"x": 26, "y": 12, "l": ["EW"], "id": "g193"}, {"x": 25, "y": 12, "l": ["EW"], "id": "g194"}, {"x": 24, "y": 32, "l": ["NS"], "id": "g195"}, {"x": 24, "y": 31, "l": ["NS"], "id": "g196"}, {"x": 24, "y": 30, "l": ["NS"], "id": "g197"}, {"x": 24, "y": 29, "l": ["NS"], "id": "g198"}, {"x": 24, "y": 28, "l": ["NS"], "id": "g199"}, {"x": 24, "y": 27, "l": ["NS"], "id": "g200"}, {"x": 24, "y": 26, "l": ["NS"], "id": "g201"}, {"x": 24, "y": 25, "l": ["NS"], "id": "g202"}, {"x": 24, "y": 34, "l": ["NS"], "id": "g203"}, {"x": 24, "y": 35, "l": ["NS"], "id": "g204"}, {"x": 24, "y": 36, "l": ["NS"], "id": "g205"}, {"x": 15, "y": 15, "l": [["S", "N"], ["S", "E"]], "id": "sw1"}, {"x": 15, "y": 18, "l": [["S", "N"], ["S", "E"]], "id": "sw2"}, {"x": 24, "y": 38, "l": [["E", "W"], ["E", "N"]], "id": "sw3"}, {"x": 33, "y": 38, "l": [["W", "E"], ["W", "N"]], "id": "sw4"}, {"x": 43, "y": 38, "l": [["E", "W"], ["E", "N"]], "id": "sw6"}, {"x": 38, "y": 28, "l": [["S", "N"], ["S", "E"]], "id": "sw7"}, {"x": 43, "y": 23, "l": [["S", "N"], ["S", "E"]], "id": "sw8"}, {"x": 48, "y": 12, "l": [["W", "E"], ["W", "S"]], "id": "sw11"}, {"x": 54, "y": 28, "l": [["S", "N"], ["S", "W"]], "id": "sw12"}, {"x": 38, "y": 33, "l": [["N", "E"], ["N", "W"]], "id": "sw13"}, {"x": 43, "y": 28, "l": [["W", "E"], ["W", "N"]], "id": "sw14"}, {"x": 21, "y": 12, "l": ["EW"], "id": "t1"}, {"x": 22, "y": 12, "l": ["EW"], "id": "t1"}, {"x": 23, "y": 12, "l": ["EW"], "id": "t1"}, {"x": 24, "y": 12, "l": ["EW"], "id": "t1"}, {"x": 21, "y": 15, "l": ["EW"], "id": "t2"}, {"x": 22, "y": 15, "l": ["EW"], "id": "t2"}, {"x": 23, "y": 15, "l": ["EW"], "id": "t2"}, {"x": 24, "y": 15, "l": ["EW"], "id": "t2"}, {"x": 21, "y": 18, "l": ["EW"], "id": "t3"}, {"x": 22, "y": 18, "l": ["EW"], "id": "t3"}, {"x": 23, "y": 18, "l": ["EW"], "id": "t3"}, {"x": 24, "y": 18, "l": ["EW"], "id": "t3"}, {"x": 24, "y": 23, "l": ["NS"], "id": "bk1"}, {"x": 24, "y": 24, "l": ["NS"], "id": "bk1"}, {"x": 15, "y": 16, "l": ["NS"], "id": "sw1-in"}, {"x": 16, "y": 15, "l": ["EW"], "id": "sw1-out-b"}, {"x": 15, "y": 19, "l": ["NS"], "id": "sw2-in"}, {"x": 16, "y": 18, "l": ["EW"], "id": "sw2-out-b"}, {"x": 25, "y": 38, "l": ["EW"], "id": "sw3-in"}, {"x": 23, "y": 38, "l": ["EW"], "id": "sw3-out-a"}, {"x": 24, "y": 37, "l": ["NS"], "id": "sw3-out-b"}, {"x": 32, "y": 38, "l": ["EW"], "id": "sw4-in"}, {"x": 34, "y": 38, "l": ["EW"], "id": "sw4-out-a"}, {"x": 33, "y": 37, "l": ["NS"], "id": "sw4-out-b"}, {"x": 44, "y": 38, "l": ["EW"], "id": "sw6-in"}, {"x": 42, "y": 38, "l": ["EW"], "id": "sw6-out-a"}, {"x": 43, "y": 37, "l": ["NS"], "id": "sw6-out-b"}, {"x": 38, "y": 29, "l": ["NS"], "id": "sw7-in"}, {"x": 38, "y": 27, "l": ["NS"], "id": "sw7-out-a"}, {"x": 39, "y": 28, "l": ["EW"], "id": "sw7-out-b"}, {"x": 43, "y": 24, "l": ["NS"], "id": "sw8-in"}, {"x": 43, "y": 22, "l": ["NS"], "id": "sw8-out-a"}, {"x": 44, "y": 23, "l": ["EW"], "id": "sw8-out-b"}, {"x": 47, "y": 12, "l": ["EW"], "id": "sw11-in"}, {"x": 49, "y": 12, "l": ["EW"], "id": "sw11-out-a"}, {"x": 48, "y": 13, "l": ["NS"], "id": "sw11-out-b"}, {"x": 54, "y": 29, "l": ["NS"], "id": "sw12-in"}, {"x": 54, "y": 27, "l": ["NS"], "id": "sw12-out-a"}, {"x": 53, "y": 28, "l": ["EW"], "id": "sw12-out-b"}, {"x": 38, "y": 32, "l": ["NS"], "id": "sw13-in"}, {"x": 39, "y": 33, "l": ["EW"], "id": "sw13-out-a"}, {"x": 37, "y": 33, "l": ["EW"], "id": "sw13-out-b"}, {"x": 43, "y": 27, "l": ["NS"], "id": "sw14-in"}, {"x": 44, "y": 28, "l": ["EW"], "id": "sw14-out-a"}, {"x": 42, "y": 28, "l": ["EW"], "id": "sw14-out-b"}];
+const C=24,X0=13,Y0=10,cx=x=>(x-X0)*C+C/2,cy=y=>(y-Y0)*C+C/2;
+function drawMap(){
+  const sp=(x,y,d)=>({N:[cx(x),cy(y)-C/2],S:[cx(x),cy(y)+C/2],W:[cx(x)-C/2,cy(y)],E:[cx(x)+C/2,cy(y)]}[d]);
+  let o='';
+  for(const c of CELLS)for(const l of c.l){const a=sp(c.x,c.y,l[0]),b=sp(c.x,c.y,l[1]);o+=`<path class="rail" d="M${a} Q${cx(c.x)},${cy(c.y)} ${b}"/>`;}
+  const way=WAYS[R.from].find(w=>w.id===R.way)||WAYS[R.from][0],pts=[...way.pts,...ARRIVE[R.to].pts.slice(1)];
+  o+=`<polyline class="path" points="${pts.map(p=>cx(p[0])+','+cy(p[1])).join(' ')}"/>`;
+  const sws={...way.sw,...ARRIVE[R.to].sw};
+  const man=manualSet();
+  for(const c of CELLS)if(c.id&&c.id.startsWith('sw')&&c.l.length>1){const k=(sws[c.id]?'set ':'')+(sws[c.id]&&man.has(c.id)?'hand':'');
+    o+=`<circle class="swdot ${k}" cx="${cx(c.x)}" cy="${cy(c.y)}" r="6"/><text class="swl ${k}" x="${cx(c.x)+8}" y="${cy(c.y)+16}">${c.id}${sws[c.id]&&man.has(c.id)?' by hand':''}</text>`;}
+  o+=`<text class="plat" x="${cx(17.2)}" y="${cy(12)-10}">P1</text><text class="plat" x="${cx(17.2)}" y="${cy(15)-10}">P2</text><text class="plat" x="${cx(17.2)}" y="${cy(18)-10}">P3</text>`;
+  o+=`<text x="${cx(52)}" y="${cy(20)}" text-anchor="end">Mill</text><text x="${cx(49)}" y="${cy(33.5)}" text-anchor="middle">Castle</text><text x="${cx(25)}" y="${cy(39.6)}">Harbour</text>`;
+  $('map').setAttribute('viewBox',`0 0 ${(57-X0)*C} ${(41-Y0)*C}`);$('map').innerHTML=o;
+}
+function sws0(){const way=WAYS[R.from].find(w=>w.id===R.way)||WAYS[R.from][0];return {...way.sw,...ARRIVE[R.to].sw};}
+function routeSwitches(){const way=WAYS[R.from].find(w=>w.id===R.way)||WAYS[R.from][0];return {...way.sw,...ARRIVE[R.to].sw};}
+function setRoute(){const sws=routeSwitches();let ok=true;
+  for(const[id,cmd]of Object.entries(sws))ok=mqPublish($('topic').value,`<sw id="${id}" cmd="${cmd}"/>`)&&ok;
+  R.set=ok?{...sws}:{};renderRoute();return ok;}
+function renderRoute(){
+  const lock=S.running;
+  if(!WAYS[R.from].some(w=>w.id===R.way))R.way=WAYS[R.from][0].id;
+  const seg=(id,items,cur,key)=>{$(id).innerHTML=items.map(i=>`<button data-k="${key}" data-v="${i.v}" aria-pressed="${cur===i.v}" ${lock?'disabled':''}>${i.t}${i.d?`<small>${i.d}</small>`:''}</button>`).join('');};
+  seg('from',['P1','P2','P3'].map(v=>({v,t:v})),R.from,'from');
+  const man=manualSet(),handOf=sw=>Object.keys(sw).filter(k=>man.has(k));
+  seg('way',WAYS[R.from].map(w=>({v:w.id,t:w.name,d:w.desc+(handOf(w.sw).length?`<span class="hand">${handOf(w.sw).join(', ')} by hand</span>`:'')})),R.way,'way');
+  seg('to',['P1','P2','P3'].map(v=>({v,t:v,d:handOf(ARRIVE[v].sw).length?`<span class="hand">${handOf(ARRIVE[v].sw).join(', ')} by hand</span>`:''})),R.to,'to');
+  const hand=Object.entries(sws0()).filter(([k])=>man.has(k));
+  $('handnote').innerHTML=hand.length?`<b>Set these switches by hand before the start</b> (Rocrail cannot move them yet): ${hand.map(([k,v])=>`${k} ${v}`).join(', ')}`:'';
+  $('handnote').classList.toggle('show',hand.length>0);
+  const sws=routeSwitches(),same=Object.keys(sws).length&&Object.entries(sws).every(([k,v])=>R.set[k]===v);
+  $('swlist').textContent=(same?'Switches set: ':'Switches for this route: ')+Object.entries(sws).map(([k,v])=>`${k} ${v}`).join(', ');
+  $('setRoute').disabled=lock;
+  drawMap();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('.seg button');if(!b||S.running)return;R[b.dataset.k]=b.dataset.v;renderRoute();});
+$('setRoute').onclick=setRoute;
+try{const b=localStorage.getItem('broker');if(b)$('broker').value=b;}catch(e){}
+$('broker').onchange=()=>{try{localStorage.setItem('broker',$('broker').value);}catch(e){}mqConnect();};
+$('manual').oninput=renderRoute;
+render();renderRoute();tick();mqConnect();
+
+// ---------- live map: where are the trains (from Rocrail messages) ----------
+// The 13 hall sensors of the test plan (iid S1, addr 1 to 13) and the block each one stops
+const SENSORS={
+  's-ST1':{x:19,y:12,addr:1,blk:'ST1'},'s-ST2':{x:19,y:15,addr:2,blk:'ST2'},'s-ST3':{x:19,y:18,addr:3,blk:'ST3'},
+  's-L4':{x:15,y:20,addr:4,blk:'L4'},'s-top':{x:49,y:12,addr:5,blk:'M'},'s-sw11':{x:48,y:13,addr:6},
+  's-AP2':{x:43,y:24,addr:7,blk:'AP2'},'s-loop1':{x:48,y:28,addr:8,blk:'CL2'},'s-ST4':{x:24,y:35,addr:9,blk:'ST4'},
+  's-K7':{x:33,y:37,addr:10,blk:'K7'},'s-AP1':{x:35,y:38,addr:11,blk:'AP1'},'s-loop2':{x:43,y:35,addr:12},'s-right':{x:54,y:37,addr:13,blk:'CL1'}};
+const BLOCK_SENSOR={};for(const[k,v]of Object.entries(SENSORS))if(v.blk)BLOCK_SENSOR[v.blk]=k;
+// direction the train is going when it stops in each block
+const HEAD={ST1:'E',ST2:'E',ST3:'E',L4:'N',AP2:'S',K7:'S',AP1:'W',ST4:'N',M:'E',CL1:'S',CL2:'W'};
+const TCOL={Train1:'#ff5c5c',Train2:'#5cc8ff',Train3:'#ffcc33'};
+const TL={};      // live state per train
+const DIRV={N:[0,-1],S:[0,1],E:[1,0],W:[-1,0]},OPP={N:'S',S:'N',E:'W',W:'E'};
+const CELLMAP={};for(const c of CELLS)CELLMAP[c.x+','+c.y]=c;
+const SWSTATE={};   // last switch positions Rocrail reported
+// which way each switch position goes (first link of a switch cell is straight, second is turnout; sw14 is a Y)
+const SWLINK={sw14:{straight:['N','W'],turnout:['W','E']},sw13:{straight:['N','W'],turnout:['N','E']}};
+function swAllowed(c,l){const st=SWSTATE[c.id];if(!st||!c.id||!c.id.startsWith('sw')||c.l.length<2)return true;
+  const m=SWLINK[c.id];if(m){const w=m[st];return w&&l.includes(w[0])&&l.includes(w[1]);}
+  return l===c.l[st==='turnout'?1:0];}
+// sw14 is a Y in the plan: from the north it goes west (to AP2) or east (to the castle)
+(function(){const c=CELLMAP['43,28'];if(c&&!c.l.some(l=>l.includes('N')&&l.includes('E')))c.l.push(['N','E']);})();
+function findPath(x,y,head,tx,ty){ // breadth-first search along the rails, keeping the direction
+  const start={x,y,h:head,prev:null},q=[start],seen=new Set();
+  while(q.length){const n=q.shift();const k=n.x+','+n.y+','+n.h;if(seen.has(k))continue;seen.add(k);
+    if(n!==start&&n.x===tx&&n.y===ty){const out=[];for(let m=n;m;m=m.prev)out.unshift([m.x,m.y]);return {cells:out,head:n.h};}
+    if(seen.size>4000)break;
+    const nx=n.x+DIRV[n.h][0],ny=n.y+DIRV[n.h][1],c=CELLMAP[nx+','+ny];if(!c)continue;
+    const inSide=OPP[n.h];
+    for(const l of c.l){const i=l.indexOf(inSide);if(i<0||!swAllowed(c,l))continue;q.push({x:nx,y:ny,h:l[1-i],prev:n});}}
+  return null;}
+function tl(id){return TL[id]||(TL[id]={id,block:null,dest:null,head:'E',x:null,y:null,path:null,t0:0,dur:0,V:0,cps:null,idx:0});}
+function placeAt(t,blk){const s=SENSORS[BLOCK_SENSOR[blk]];t.block=blk;t.path=null;t.dest=null;
+  if(s){t.x=s.x;t.y=s.y;t.head=HEAD[blk]||t.head;}}
+function cpsFor(t){const base=+$('cps').value||2;const v=Math.max(t.V||50,5);return (t.cps||base)*v/50;}
+function startMove(t,dest){
+  if(t.dest===dest&&t.path)return;
+  const a=SENSORS[BLOCK_SENSOR[t.block]],b=SENSORS[BLOCK_SENSOR[dest]];t.dest=dest;
+  if(!a||!b){t.path=null;return;}
+  const p=findPath(a.x,a.y,t.head,b.x,b.y);if(!p){t.path=null;return;}
+  t.path=p.cells;t.endHead=p.head;t.t0=performance.now();t.dur=t.path.length/cpsFor(t)*1000;t.idx=0;}
+function arrive(t,blk){
+  if(t.path&&t.dest===blk&&t.V>0){const real=(performance.now()-t.t0)/1000;if(real>0.5){const cpsReal=t.path.length/real*50/Math.max(t.V,5);t.cps=t.cps?0.7*t.cps+0.3*cpsReal:cpsReal;}}
+  if(t.endHead&&t.dest===blk)t.head=t.endHead;
+  placeAt(t,blk);}
+function sensorHit(id){
+  const s=SENSORS[id];if(!s)return;s.on=performance.now();
+  // a moving train with this sensor on its way jumps to it
+  for(const t of Object.values(TL)){if(!t.path)continue;const i=t.path.findIndex(c=>c[0]===s.x&&c[1]===s.y);
+    if(i>0){const f=i/(t.path.length-1);t.t0=performance.now()-f*t.dur;break;}}
+  // finish the lap automatically
+  if(S.running&&$('finSensor').value===id&&(performance.now()-S.t0)>5000)finishLap();
+  evlog('sensor '+id);}
+function evlog(t){const l=$('evlog');l.textContent=new Date().toLocaleTimeString()+'  '+t+'\n'+l.textContent.slice(0,3000);}
+const attrs=str=>{const o={};str.replace(/([\w:-]+)="([^"]*)"/g,(m,k,v)=>{o[k]=v;});return o;};
+function onRocrail(topic,xml){
+  xml.replace(/<(lc|bk|fb|sw)\s([^>]*?)\/?>/g,(m,tag,a)=>{const o=attrs(a);
+    if(tag==='sw'&&o.id&&(o.state==='straight'||o.state==='turnout'))SWSTATE[o.id]=o.state;
+    if(tag==='fb'){let id=o.id;
+      if(!SENSORS[id]&&o.addr){id=Object.keys(SENSORS).find(k=>SENSORS[k].addr==+o.addr);}
+      if(id&&o.state==='true')sensorHit(id);}
+    if(tag==='lc'&&TCOL[o.id]){const t=tl(o.id);
+      if(o.V!=null)t.V=+o.V;
+      if(o.blockid&&o.blockid!==t.block){if(t.block==null)placeAt(t,o.blockid);else arrive(t,o.blockid);}
+      if(o.destblockid&&o.destblockid!==t.block&&BLOCK_SENSOR[o.destblockid]&&t.block)startMove(t,o.destblockid);
+      if(o.destblockid===''&&t.path&&!t.V)t.path=null;}
+    if(tag==='bk'&&o.locid&&TCOL[o.locid]&&BLOCK_SENSOR[o.id]){const t=tl(o.locid);
+      if(t.block==null)placeAt(t,o.id);else if(t.dest===o.id&&o.occ!=='false'&&o.state!=='reserved'&&o.reserved!=='true'){/* reserved is not arrived */}}
+    return m;});
+  drawLive();}
+function trainPos(t){
+  if(!t.path)return [t.x,t.y];
+  let f=Math.min((performance.now()-t.t0)/t.dur,0.96);   // never reaches the next sensor by guessing alone
+  const n=t.path.length-1,p=f*n,i=Math.floor(p),r=p-i,a=t.path[i],b=t.path[Math.min(i+1,n)];
+  return [a[0]+(b[0]-a[0])*r,a[1]+(b[1]-a[1])*r];}
+let liveBase='';
+function drawLiveBase(){
+  const sp=(x,y,d)=>({N:[cx(x),cy(y)-C/2],S:[cx(x),cy(y)+C/2],W:[cx(x)-C/2,cy(y)],E:[cx(x)+C/2,cy(y)]}[d]);
+  let o='';for(const c of CELLS)for(const l of c.l){const a=sp(c.x,c.y,l[0]),b=sp(c.x,c.y,l[1]);o+=`<path class="rail" d="M${a} Q${cx(c.x)},${cy(c.y)} ${b}"/>`;}
+  const lab={ST1:[22,11.2],ST2:[22,14.2],ST3:[22,17.2],L4:[13.6,22],AP2:[40,27.2],K7:[34,32.2],AP1:[37,39.4],ST4:[25,31],M:[55.6,17],CL1:[55.6,31],CL2:[46,27.2]};
+  for(const[k,[x,y]]of Object.entries(lab))o+=`<text class="blk" x="${cx(x)}" y="${cy(y)}">${k}</text>`;
+  liveBase=o;}
+function drawLive(){
+  if(!liveBase)drawLiveBase();
+  const now=performance.now();let o=liveBase;
+  for(const[id,s]of Object.entries(SENSORS)){const on=s.on&&now-s.on<1500;
+    o+=`<circle class="sens ${on?'on':''}" cx="${cx(s.x)}" cy="${cy(s.y)}" r="7"><title>${id} (addr ${s.addr})</title></circle>`;}
+  for(const t of Object.values(TL)){if(t.x==null)continue;const col=TCOL[t.id];
+    if(t.path)o+=`<polyline class="trail" stroke="${col}" points="${t.path.map(c=>cx(c[0])+','+cy(c[1])).join(' ')}"/>`;
+    const[x,y]=trainPos(t);o+=`<g class="tr"><circle cx="${cx(x)}" cy="${cy(y)}" r="14" fill="${col}"/><text x="${cx(x)}" y="${cy(y)+5}" text-anchor="middle">${t.id.slice(-1)}</text></g>`;}
+  $('live').innerHTML=o;
+  $('tlist').innerHTML=Object.keys(TCOL).map(id=>{const t=TL[id];
+    const where=!t||!t.block?'Waiting for Rocrail':(t.path?`From ${t.block} to ${t.dest}`:`Stopped in ${t.block}`);
+    return `<div class="trow"><i style="background:${TCOL[id]}"></i><span><b>${id}</b><small>${where}${t&&t.V?', speed '+t.V+'%':''}</small></span></div>`;}).join('');}
+$('live').setAttribute('viewBox',`0 0 ${(57-X0)*C} ${(41-Y0)*C}`);
+$('finSensor').innerHTML='<option value="">no, by hand</option>'+Object.keys(SENSORS).map(k=>`<option value="${k}">${k}</option>`).join('');
+(function loop(){if(Object.values(TL).some(t=>t.path))drawLive();else if(Object.values(SENSORS).some(s=>s.on&&performance.now()-s.on<1700))drawLive();requestAnimationFrame(loop);})();
+
+// ---------- demo: pretend to be Rocrail so the map can be shown without the layout ----------
+const DEMO={on:false,timers:[]};
+const DEMO_RUNS={Train1:['ST1','M','CL1','AP2','ST1','L4','AP1','CL1','CL2','K7','L4'],Train2:['ST2','AP2','K7','L4'],Train3:['ST3','CL1','CL2','K7','L4']};
+// switch positions of each route in the test plan (as Rocrail would set them)
+const DEMO_SW={'ST1>M':{sw11:'straight'},'M>CL1':{sw12:'straight'},'CL1>AP1':{sw12:'straight',sw6:'straight'},'CL1>AP2':{sw6:'turnout',sw13:'turnout',sw7:'turnout',sw14:'straight',sw8:'turnout'},'AP2>ST1':{sw8:'turnout',sw11:'turnout'},'ST1>L4':{sw1:'straight',sw2:'straight'},'L4>AP1':{sw3:'straight',sw4:'straight'},'AP1>CL1':{sw6:'straight'},'CL1>CL2':{sw12:'turnout'},'CL2>K7':{sw14:'turnout',sw7:'turnout',sw13:'straight'},'ST3>CL1':{sw7:'straight',sw13:'turnout',sw6:'turnout'},'ST1>AP1':{sw11:'straight',sw12:'straight',sw6:'straight'},'AP1>L4':{sw4:'straight',sw3:'straight'},'L4>ST1':{sw2:'straight',sw1:'straight'},
+  'ST2>AP2':{sw8:'straight',sw14:'straight'},'AP2>K7':{sw14:'straight',sw7:'turnout',sw13:'straight'},'K7>L4':{sw4:'turnout',sw3:'straight'},
+  'L4>ST2':{sw2:'straight',sw1:'turnout'},'ST3>K7':{sw7:'straight',sw13:'straight'},'L4>ST3':{sw2:'turnout'}};
+function demoStop(){DEMO.on=false;DEMO.timers.forEach(clearTimeout);DEMO.timers=[];$('demo').textContent='Demo without Rocrail';}
+function demoStart(){demoStop();DEMO.on=true;$('demo').textContent='Stop the demo';
+  for(const k of Object.keys(TL))delete TL[k];
+  Object.entries(DEMO_RUNS).forEach(([id,seq],n)=>{let i=0;const V=40+Math.round(Math.random()*20);
+    onRocrail('demo',`<lc id="${id}" blockid="${seq[0]}" V="0"/>`);
+    const hop=()=>{if(!DEMO.on)return;const from=seq[i%seq.length],to=seq[(i+1)%seq.length];i++;
+      onRocrail('demo',Object.entries(DEMO_SW[from+'>'+to]||{}).map(([k,v])=>`<sw id="${k}" state="${v}"/>`).join(''));
+      const t=tl(id),a=SENSORS[BLOCK_SENSOR[from]],b=SENSORS[BLOCK_SENSOR[to]],p=findPath(a.x,a.y,t.head,b.x,b.y);
+      onRocrail('demo',`<lc id="${id}" blockid="${from}" destblockid="${to}" V="${V}"/>`);
+      const real=(+$('cps').value||2)*V/50*(0.8+Math.random()*0.4);   // the real train is a bit faster or slower than the guess
+      (p?p.cells:[]).forEach((c,k)=>{const sid=Object.keys(SENSORS).find(s=>SENSORS[s].x===c[0]&&SENSORS[s].y===c[1]);
+        if(sid&&k>0)DEMO.timers.push(setTimeout(()=>{if(!DEMO.on)return;onRocrail('demo',`<fb id="${sid}" state="true"/>`);
+          if(k===p.cells.length-1){onRocrail('demo',`<lc id="${id}" blockid="${to}" destblockid="" V="0"/>`);DEMO.timers.push(setTimeout(hop,to.startsWith('ST')?4000:1500));}},k/real*1000));});};
+    DEMO.timers.push(setTimeout(hop,800+n*2500));});}
+$('demo').onclick=()=>DEMO.on?demoStop():demoStart();
+drawLive();
+// ---------- scenarios (Rocrail automatic mode, plan rocrail-prueba) ----------
+const SCENARIOS=[
+  {id:'bet',name:'Bet on a train',desc:'One train at a time, timer by hand. No sensors needed.',manual:true},
+  {id:'rush',name:'Rush hour',desc:'Three trains run their own loop at the same time and share block L4.',
+   trains:[['Train1','ST1','RUSH-Train1'],['Train2','ST2','RUSH-Train2'],['Train3','ST3','RUSH-Train3']]},
+  {id:'lap',name:'Test: one lap',desc:'Train 1 does ST1, M, CL1, AP1, L4 and back to ST1.',trains:[['Train1','ST1','TEST-1LAP']]},
+  {id:'allsw',name:'Test: all switches',desc:'Train 1 goes over all 11 switches (both ways, sw3 only straight) and 12 of the 13 sensors.',trains:[['Train1','ST1','TEST-ALLSWITCHES']]},
+  {id:'castle',name:'Castle loops',desc:'Train 1 does the castle loop, then comes back the other way. Train 3 goes round the castle from ST3. They wait for each other.',
+   trains:[['Train1','ST1','CASTLE-Train1'],['Train3','ST3','CASTLE-Train3']]}
+];
+const SC={cur:'bet',running:false};
+function rr(x){return mqPublish($('topic').value,x);}
+function renderScen(){
+  $('scens').innerHTML=SCENARIOS.map(c=>`<button class="scen${SC.cur===c.id?' on':''}" data-id="${c.id}"${c.off||SC.running?' disabled':''}><b>${c.name}</b><span>${c.desc}</span></button>`).join('');
+  const c=SCENARIOS.find(x=>x.id===SC.cur);
+  const auto=!c.manual;
+  $('scGo').disabled=!auto||SC.running||!$('scSensors').checked;
+  $('scStop').disabled=!auto||!SC.running;
+  $('scPlace').parentElement.style.display=$('scSensors').parentElement.style.display=auto?'':'none';
+  const st=$('scState');st.classList.toggle('run',SC.running);
+  st.textContent=SC.running?c.name+' running':(auto?(c.trains.map(t=>t[0]+' in '+t[1]).join(', ')):'Use the timer below');
+  $('scHint').textContent=auto?'Rocrail drives the trains with its schedules. Without working sensors Rocrail never sees the train arrive, so the train does not stop: tick "The sensors are working" only when they are. Rocrail must have the rocrail-prueba plan open.'
+    :'This page drives the train itself. Rocrail can stay open, but not in automatic mode.';
+}
+function scStart(){
+  const c=SCENARIOS.find(x=>x.id===SC.cur);if(!c||c.manual||SC.running)return;
+  if(!MQ.ok){log('scenario not started: Rocrail broker not connected');return;}
+  const q=['<sys cmd="go"/>'];
+  if($('scPlace').checked)for(const[lc,bk]of c.trains)q.push(`<lc id="${lc}" cmd="block" blockid="${bk}"/>`);
+  q.push('<auto cmd="on"/>');
+  for(const[lc,,sc]of c.trains){q.push(`<lc id="${lc}" cmd="useschedule" scheduleid="${sc}"/>`);q.push(`<lc id="${lc}" cmd="go"/>`);}
+  q.forEach((x,i)=>setTimeout(()=>rr(x),i*300));
+  SC.running=true;renderScen();
+}
+function scStop(){if(!SC.running)return;rr('<auto cmd="stop"/>');SC.running=false;renderScen();}
+function scEmergency(){if(MQ.ok){rr('<auto cmd="off"/>');rr('<sys cmd="stop"/>');}SC.running=false;renderScen();}
+$('scens').addEventListener('click',e=>{const b=e.target.closest('.scen');if(!b||b.disabled)return;SC.cur=b.dataset.id;renderScen();});
+$('scGo').onclick=scStart;$('scStop').onclick=scStop;$('scSensors').onchange=renderScen;
+renderScen();
+</script>
+</body>
+</html>
